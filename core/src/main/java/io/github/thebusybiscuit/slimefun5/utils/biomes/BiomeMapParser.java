@@ -167,7 +167,16 @@ public class BiomeMapParser<T> {
         Validate.notNull(array, "The JSON array should not be null!");
         Set<Biome> biomes = new HashSet<>();
 
-        for (JsonElement element : array) {
+        for (JsonElement entry : array) {
+            JsonElement element = entry;
+            boolean isRequired = true;
+
+            // Biomes newer than the oldest version using this map: {"id": "minecraft:...", "required": false}
+            if (entry.isJsonObject() && entry.getAsJsonObject().has("id") && entry.getAsJsonObject().has("required")) {
+                element = entry.getAsJsonObject().get("id");
+                isRequired = entry.getAsJsonObject().get("required").getAsBoolean();
+            }
+
             if (element.isJsonPrimitive() && element.getAsJsonPrimitive().isString()) {
                 String value = element.getAsString();
 
@@ -182,7 +191,7 @@ public class BiomeMapParser<T> {
                         // biome enum names were renamed (e.g. BEACH -> BEACHES), so a modern name not
                         // existing is expected rather than a misconfiguration - skip it instead of
                         // failing the whole biome map with a stacktrace.
-                        if (isLenient || isLegacyServer()) {
+                        if (!isRequired || isLenient || isLegacyServer()) {
                             continue;
                         }
 

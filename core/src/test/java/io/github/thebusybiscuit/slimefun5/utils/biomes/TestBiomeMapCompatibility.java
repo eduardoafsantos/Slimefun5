@@ -180,6 +180,11 @@ class TestBiomeMapCompatibility {
     @ParametersAreNonnullByDefault
     private void checkBiomes(JsonArray biomes, JsonArray allBiomes, MinecraftVersion version) {
         for (JsonElement biome : biomes) {
+            // Optional entries may be missing on older versions
+            if (biome.isJsonObject() && !biome.getAsJsonObject().get("required").getAsBoolean()) {
+                continue;
+            }
+
             /*
              * Assert that this biome exists within the list of all biomes
              * for this version of Minecraft.
