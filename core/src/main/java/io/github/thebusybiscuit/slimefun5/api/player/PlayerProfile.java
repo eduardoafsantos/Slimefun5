@@ -155,19 +155,33 @@ public class PlayerProfile {
     }
 
     /**
-     * Saves the profile if it changed since it was last saved.
+     * Saves the profile if it changed since it was last saved, or if a backpack of it is open and may have.
      *
      * @implNote Waits for a save that is running and only then asks, since that one may still fail.
      *
      * @return Whether there was something to save
      */
     public synchronized boolean saveChanges() {
-        if (!dirty) {
+        if (!dirty && !hasBackpackInUse()) {
             return false;
         }
 
         save();
         return true;
+    }
+
+    /**
+     * Whether someone has a backpack of this profile open, which need not be its owner. The profile has to stay in
+     * memory until then, or what they change is in no profile that is saved.
+     */
+    public boolean hasBackpackInUse() {
+        for (PlayerBackpack backpack : data.getBackpacks().values()) {
+            if (backpack.isInUse()) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

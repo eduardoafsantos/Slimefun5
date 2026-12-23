@@ -12,6 +12,12 @@ import io.github.thebusybiscuit.slimefun5.implementation.Slimefun;
  */
 public final class StorageBackendConfig {
 
+    /**
+     * @implNote H2 would otherwise close the database from its own shutdown hook, which on a SIGTERM runs beside the
+     *           server's and can win, and then the last save of {@code onDisable} has nothing left to write to.
+     */
+    private static final String H2_OPTIONS = ";AUTO_SERVER=FALSE;DB_CLOSE_ON_EXIT=FALSE";
+
     private StorageBackendConfig() {}
 
     public enum Backend {
@@ -37,7 +43,7 @@ public final class StorageBackendConfig {
     }
 
     public static String h2Url() {
-        return "jdbc:h2:file:./data-storage/Slimefun/slimefun;AUTO_SERVER=FALSE";
+        return "jdbc:h2:file:./data-storage/Slimefun/slimefun" + H2_OPTIONS;
     }
 
     /**
@@ -46,7 +52,7 @@ public final class StorageBackendConfig {
      * {@link #mysqlUrl()} on a separate connection since MySQL allows concurrent connections.
      */
     public static String playersH2Url() {
-        return "jdbc:h2:file:./data-storage/Slimefun/slimefun-players;AUTO_SERVER=FALSE";
+        return "jdbc:h2:file:./data-storage/Slimefun/slimefun-players" + H2_OPTIONS;
     }
 
     public static String mysqlUrl() {

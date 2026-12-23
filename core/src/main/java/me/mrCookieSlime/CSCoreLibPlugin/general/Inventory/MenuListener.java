@@ -82,6 +82,7 @@ public class MenuListener implements Listener {
         ChestMenu menu = menus.remove(e.getPlayer().getUniqueId());
 
         if (menu != null) {
+            markDirty(menu);
             menu.getMenuCloseHandler().onClose((Player) e.getPlayer());
 
             // Once the close settles, unmark the block only when truly unviewed, so the async-tick dupe guard isn't dropped early.
@@ -129,7 +130,12 @@ public class MenuListener implements Listener {
                 if (!e.isCancelled() && menu instanceof DirtyChestMenu && isShiftIntoOutputMenu(e, (DirtyChestMenu) menu)) {
                     e.setCancelled(true);
                     shiftIntoInputSlots(e, (DirtyChestMenu) menu);
+                    markDirty(menu);
                 }
+            }
+
+            if (!e.isCancelled()) {
+                markDirty(menu);
             }
         }
     }
@@ -147,6 +153,15 @@ public class MenuListener implements Listener {
         if (menu != null && (dragTouchesProtectedSlot(e.getRawSlots(), e.getInventory().getSize(), menu)
                 || menu instanceof DirtyChestMenu && dragTouchesOutputSlot(e.getRawSlots(), e.getInventory().getSize(), (DirtyChestMenu) menu, e.getOldCursor()))) {
             e.setCancelled(true);
+        } else if (menu != null) {
+            markDirty(menu);
+        }
+    }
+
+    /** What a player moves goes past the menu's own methods, and an auto-save may already have run since it was opened. */
+    private static void markDirty(ChestMenu menu) {
+        if (menu instanceof DirtyChestMenu) {
+            ((DirtyChestMenu) menu).markDirty();
         }
     }
 

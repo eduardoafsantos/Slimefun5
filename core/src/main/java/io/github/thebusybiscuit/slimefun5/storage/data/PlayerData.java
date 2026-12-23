@@ -10,6 +10,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 import javax.annotation.Nonnull;
 
@@ -25,7 +26,7 @@ import org.apache.commons.lang.Validate;
 public class PlayerData {
 
     private final Set<Research> researches = new HashSet<>();
-    private final Map<Integer, PlayerBackpack> backpacks = new HashMap<>();
+    private final Map<Integer, PlayerBackpack> backpacks = new ConcurrentHashMap<>();
     private final Set<Waypoint> waypoints = new HashSet<>();
     private final Map<Integer, Object> unreadableBackpacks = new HashMap<>();
     private StoredKeys storedKeys;

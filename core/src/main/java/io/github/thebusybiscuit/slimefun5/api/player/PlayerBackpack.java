@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.IntSupplier;
 
 import javax.annotation.Nonnull;
@@ -56,6 +57,7 @@ public class PlayerBackpack {
     private Inventory inventory;
     private int size;
     private final Map<Integer, Object> unreadableItems = new HashMap<>();
+    private final AtomicInteger openings = new AtomicInteger();
 
     private PlayerBackpack(@Nonnull UUID ownerId, int id, int size) {
         this.ownerId = ownerId;
@@ -303,11 +305,22 @@ public class PlayerBackpack {
      *            The players who this Backpack will be shown to
      */
     public void open(Player... players) {
+        openings.incrementAndGet();
+
         Slimefun.runSync(() -> {
-            for (Player p : players) {
-                p.openInventory(inventory);
+            try {
+                for (Player p : players) {
+                    p.openInventory(inventory);
+                }
+            } finally {
+                openings.decrementAndGet();
             }
         });
+    }
+
+    /** Whether someone looks into this backpack or is about to, so its contents may change at any time. */
+    public boolean isInUse() {
+        return openings.get() > 0 || !inventory.getViewers().isEmpty();
     }
 
     /**
