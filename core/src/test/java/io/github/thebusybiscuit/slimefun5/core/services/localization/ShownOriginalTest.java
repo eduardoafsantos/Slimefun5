@@ -1,5 +1,6 @@
 package io.github.thebusybiscuit.slimefun5.core.services.localization;
 
+import java.lang.management.ManagementFactory;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -130,5 +131,18 @@ class ShownOriginalTest {
         ShownOriginal.restore(shownAgain);
 
         Assertions.assertEquals("REAL_ID", shownAgain.getItemMeta().getDisplayName());
+    }
+
+    @Test
+    void aForgedLineCountReservesNoMemory() {
+        com.sun.management.ThreadMXBean memory = (com.sun.management.ThreadMXBean) ManagementFactory.getThreadMXBean();
+        long thread = Thread.currentThread().getId();
+        ShownOriginal.decode("~1#~");
+        long before = memory.getThreadAllocatedBytes(thread);
+
+        Assertions.assertNull(ShownOriginal.decode("~10000000#"));
+
+        // Ten million lines take 40 MB before the first one is read
+        Assertions.assertTrue(memory.getThreadAllocatedBytes(thread) - before < 1_000_000);
     }
 }

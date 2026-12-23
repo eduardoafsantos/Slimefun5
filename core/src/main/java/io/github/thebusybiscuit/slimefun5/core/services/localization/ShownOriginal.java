@@ -125,7 +125,7 @@ final class ShownOriginal {
             String name = cursor.entry();
             List<String> lore = null;
             if (!cursor.takeAbsent()) {
-                int count = cursor.number('#');
+                int count = cursor.count();
                 lore = new ArrayList<>(count);
                 for (int i = 0; i < count; i++) {
                     lore.add(cursor.entry());
@@ -183,6 +183,15 @@ final class ShownOriginal {
             }
             position = end + 1;
             return value;
+        }
+
+        /** @implNote The value comes from the client, so a count is only believed when that many entries can follow. */
+        int count() {
+            int count = number('#');
+            if (count > raw.length() - position) {
+                throw new IllegalArgumentException("more lines than text");
+            }
+            return count;
         }
 
         boolean atEnd() {
