@@ -266,6 +266,7 @@ class FullOutputTest {
 
     @Test
     void aButcherIsStoppedByItsOwnLootAndNotByLitter() {
+        allowBreakingEverywhere();
         ButcherAndroid butcher = new ButcherAndroid(itemGroup, 1, new SlimefunItemStack("FULL_FIGHTER", Material.PLAYER_HEAD), RecipeType.NULL, new ItemStack[9]);
         BlockMenu menu = placeFullAndroid(butcher);
         LivingEntity cow = (LivingEntity) world.spawnEntity(machine.getRelative(BlockFace.NORTH, 2).getLocation(), EntityType.COW);

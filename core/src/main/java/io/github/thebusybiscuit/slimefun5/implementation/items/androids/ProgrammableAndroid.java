@@ -1,5 +1,7 @@
 package io.github.thebusybiscuit.slimefun5.implementation.items.androids;
 
+import io.github.bakedlibs.dough.protection.Interaction;
+import io.github.thebusybiscuit.slimefun5.integrations.Protections;
 import io.github.thebusybiscuit.slimefun5.utils.compatibility.DataValues;
 import io.github.thebusybiscuit.slimefun5.utils.compatibility.WorldCompat;
 
@@ -9,6 +11,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
 import java.util.logging.Level;
@@ -17,6 +20,7 @@ import javax.annotation.Nonnull;
 import javax.annotation.ParametersAreNonnullByDefault;
 
 import org.apache.commons.lang.Validate;
+import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -468,6 +472,11 @@ public class ProgrammableAndroid extends SlimefunItem implements InventoryBlock,
 
     @ParametersAreNonnullByDefault
     private void uploadScript(Player p, Block b, int page) {
+        if (!p.hasPermission("slimefun.android.upload-script")) {
+            Slimefun.getLocalization().sendMessage(p, "messages.no-permission", true);
+            return;
+        }
+
         String code = getScript(b.getLocation());
         int nextId = 1;
 
@@ -940,11 +949,18 @@ public class ProgrammableAndroid extends SlimefunItem implements InventoryBlock,
         return hasRoom;
     }
 
+    /** Whether the owner of the android may do this there themselves. */
+    @ParametersAreNonnullByDefault
+    static boolean mayWorkAt(Block android, Location target, Interaction interaction) {
+        String owner = BlockStorage.getLocationInfo(android.getLocation(), "owner");
+        return owner == null || Protections.hasPermission(Bukkit.getOfflinePlayer(UUID.fromString(owner)), target, interaction);
+    }
+
     @ParametersAreNonnullByDefault
     protected void move(Block b, BlockFace face, Block block) {
         if (block.getY() > WorldCompat.getMinHeight(block.getWorld()) && block.getY() < block.getWorld().getMaxHeight() && block.isEmpty()) {
 
-            if (!WorldCompat.isInside(block.getWorld(), block.getLocation())) {
+            if (!WorldCompat.isInside(block.getWorld(), block.getLocation()) || !mayWorkAt(b, block.getLocation(), Interaction.PLACE_BLOCK)) {
                 return;
             }
 

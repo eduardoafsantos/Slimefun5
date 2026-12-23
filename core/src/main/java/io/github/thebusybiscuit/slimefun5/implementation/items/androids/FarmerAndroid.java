@@ -1,5 +1,6 @@
 package io.github.thebusybiscuit.slimefun5.implementation.items.androids;
 
+import io.github.bakedlibs.dough.protection.Interaction;
 import io.github.thebusybiscuit.slimefun5.utils.compatibility.BlockDataCompat;
 import io.github.thebusybiscuit.slimefun5.utils.compatibility.ReflectionCompat;
 import java.util.Arrays;
@@ -44,7 +45,7 @@ public class FarmerAndroid extends ProgrammableAndroid {
 
         // WorldBorder#isInside(Location) is 1.20.4+; on older servers treat the location as inside.
         Object inside = ReflectionCompat.invoke(block.getWorld().getWorldBorder(), "isInside", block.getLocation());
-        if (Boolean.FALSE.equals(inside)) {
+        if (Boolean.FALSE.equals(inside) || !mayWorkAt(b, block.getLocation(), Interaction.BREAK_BLOCK)) {
             return;
         }
 

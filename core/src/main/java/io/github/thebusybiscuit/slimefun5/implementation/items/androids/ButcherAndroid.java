@@ -1,5 +1,6 @@
 package io.github.thebusybiscuit.slimefun5.implementation.items.androids;
 
+import io.github.bakedlibs.dough.protection.Interaction;
 import io.github.thebusybiscuit.slimefun5.utils.compatibility.EntityCompat;
 import java.util.function.Predicate;
 
@@ -68,7 +69,8 @@ public class ButcherAndroid extends ProgrammableAndroid {
                     break;
             }
 
-            if (willAttack) {
+            // Asked as for a block, since what a claim allows against its animals is not the same in every plugin
+            if (willAttack && mayWorkAt(b, n.getLocation(), Interaction.BREAK_BLOCK)) {
                 if (n.hasMetadata(METADATA_KEY)) {
                     n.removeMetadata(METADATA_KEY, Slimefun.instance());
                 }
