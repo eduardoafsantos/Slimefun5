@@ -333,6 +333,8 @@ tasks {
         include("**/VanillaUseTest*")
         include("**/OpenWhileSavedTest*")
         include("**/H2UrlTest*")
+        include("**/WorldDataLoaderTest*")
+        include("**/OldEventNameTest*")
         include("**/TestSoulboundListener*")
         include("**/TestCargoNodeListener*")
     }

@@ -12,13 +12,16 @@ import org.bukkit.event.world.WorldUnloadEvent;
 
 import io.github.thebusybiscuit.slimefun5.core.checks.sandbox.Sandbox;
 import io.github.thebusybiscuit.slimefun5.implementation.Slimefun;
-import io.github.thebusybiscuit.slimefun5.storage.backend.migration.MigrationService;
+import io.github.thebusybiscuit.slimefun5.storage.WorldDataLoader;
 
 import me.mrCookieSlime.Slimefun.api.BlockStorage;
 
 public class WorldListener implements Listener {
 
-    public WorldListener(@Nonnull Slimefun plugin) {
+    private final WorldDataLoader loader;
+
+    public WorldListener(@Nonnull Slimefun plugin, @Nonnull WorldDataLoader loader) {
+        this.loader = loader;
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
     }
 
@@ -28,20 +31,14 @@ public class WorldListener implements Listener {
             Slimefun.getWorldSettingsService().loadDefaults(e.getWorld());
         } else {
             Slimefun.getWorldSettingsService().load(e.getWorld());
-
-            MigrationService svc = Slimefun.getStorageMigration();
-
-            if (svc != null) {
-                svc.migrateWorldIfNeeded(e.getWorld());
-            }
         }
 
-        BlockStorage.getOrCreate(e.getWorld());
+        loader.load(e.getWorld());
     }
 
     /**
-     * The checks' worlds keep their data in memory and are gone after the run, so they have nothing to migrate,
-     * must not leave a migration flag in the real database, and must not leave a world-settings file.
+     * The checks' worlds keep their data in memory and are gone after the run, so they must not leave a
+     * world-settings file.
      */
     private static boolean isChecksWorld(@Nonnull World world) {
         return Sandbox.covers(null, world);
@@ -53,7 +50,7 @@ public class WorldListener implements Listener {
 
         if (storage != null) {
             storage.saveAndRemove();
-        } else {
+        } else if (!loader.forget(e.getWorld())) {
             Slimefun.logger().log(Level.SEVERE, "Could not save Slimefun Blocks for World \"{0}\"", e.getWorld().getName());
         }
     }

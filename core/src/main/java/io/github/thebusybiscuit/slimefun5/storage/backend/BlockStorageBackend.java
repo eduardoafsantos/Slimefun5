@@ -27,6 +27,15 @@ import me.mrCookieSlime.Slimefun.api.inventory.UniversalBlockMenu;
 @Beta
 public interface BlockStorageBackend {
 
+    /** Whether loading is worth a try. It may take long to find out, so do not ask on the main thread. */
+    default boolean isReachable() {
+        return true;
+    }
+
+    /**
+     * This and the other methods that load everything throw a {@link StorageLoadException} when they cannot, rather than
+     * return less than what is stored.
+     */
     @Nonnull
     Map<String, Map<Location, Config>> loadWorldBlocks(@Nonnull World world);
 

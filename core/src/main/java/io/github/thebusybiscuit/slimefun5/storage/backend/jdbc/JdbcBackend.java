@@ -34,6 +34,7 @@ import com.google.common.primitives.Ints;
 import io.github.bakedlibs.dough.common.CommonPatterns;
 import io.github.thebusybiscuit.slimefun5.implementation.Slimefun;
 import io.github.thebusybiscuit.slimefun5.storage.backend.BlockStorageBackend;
+import io.github.thebusybiscuit.slimefun5.storage.backend.StorageLoadException;
 import io.github.thebusybiscuit.slimefun5.storage.backend.StoredMenu;
 import io.github.thebusybiscuit.slimefun5.storage.backend.WriteOutage;
 
@@ -129,6 +130,23 @@ public class JdbcBackend implements BlockStorageBackend {
         }
     }
 
+    /** Whether the database went away, rather than refuse what it was asked. */
+    public static boolean isConnectionLost(@Nonnull SQLException e) {
+        return e.getSQLState() != null && e.getSQLState().startsWith("08");
+    }
+
+    @Override
+    public boolean isReachable() {
+        synchronized (lock) {
+            try {
+                provider.conn();
+                return true;
+            } catch (SQLException e) {
+                return false;
+            }
+        }
+    }
+
     @Override
     @Nonnull
     public Map<String, Map<Location, Config>> loadWorldBlocks(@Nonnull World world) {
@@ -155,7 +173,7 @@ public class JdbcBackend implements BlockStorageBackend {
                     }
                 }
             } catch (SQLException e) {
-                Slimefun.logger().log(Level.SEVERE, e, () -> "Could not load block data from the database for world \"" + world.getName() + '"');
+                throw new StorageLoadException("Could not load block data from the database for world \"" + world.getName() + '"', e);
             }
 
             return result;
@@ -182,7 +200,7 @@ public class JdbcBackend implements BlockStorageBackend {
                     }
                 }
             } catch (SQLException e) {
-                Slimefun.logger().log(Level.SEVERE, e, () -> "Could not load chunk data from the database for world \"" + world.getName() + '"');
+                throw new StorageLoadException("Could not load chunk data from the database for world \"" + world.getName() + '"', e);
             }
 
             return result;
@@ -223,7 +241,7 @@ public class JdbcBackend implements BlockStorageBackend {
                     }
                 }
             } catch (SQLException e) {
-                Slimefun.logger().log(Level.SEVERE, e, () -> "Could not load block inventories from the database for world \"" + world.getName() + '"');
+                throw new StorageLoadException("Could not load block inventories from the database for world \"" + world.getName() + '"', e);
             }
 
             return result;
@@ -258,7 +276,7 @@ public class JdbcBackend implements BlockStorageBackend {
                     }
                 }
             } catch (SQLException e) {
-                Slimefun.logger().log(Level.SEVERE, e, () -> "Could not load universal inventories from the database");
+                throw new StorageLoadException("Could not load universal inventories from the database", e);
             }
 
             return result;
@@ -534,8 +552,7 @@ public class JdbcBackend implements BlockStorageBackend {
                     }
                 }
             } catch (SQLException e) {
-                Slimefun.logger().log(Level.SEVERE, e, () -> "Could not read storage_meta key " + key);
-                return null;
+                throw new StorageLoadException("Could not read storage_meta key " + key, e);
             }
         }
     }

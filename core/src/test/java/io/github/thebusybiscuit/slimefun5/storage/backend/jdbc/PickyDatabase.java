@@ -47,7 +47,7 @@ public final class PickyDatabase implements ConnectionProvider {
     @Override
     public Connection conn() throws SQLException {
         if (down) {
-            throw new SQLException("The database does not answer");
+            throw new SQLException("The database does not answer", "08S01");
         }
 
         return (Connection) Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[] { Connection.class }, (proxy, method, arguments) -> {

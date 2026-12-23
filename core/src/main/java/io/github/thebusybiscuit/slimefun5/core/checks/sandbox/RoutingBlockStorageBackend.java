@@ -101,6 +101,11 @@ public final class RoutingBlockStorageBackend implements BlockStorageBackend {
         return isSandbox(world) ? memory : real;
     }
 
+    @Override
+    public boolean isReachable() {
+        return real.isReachable();
+    }
+
     @Nonnull
     @Override
     public Map<String, Map<Location, Config>> loadWorldBlocks(@Nonnull World world) {

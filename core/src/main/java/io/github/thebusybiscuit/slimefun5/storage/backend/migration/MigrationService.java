@@ -4,6 +4,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
+import java.sql.SQLException;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -25,6 +26,7 @@ import com.google.common.annotations.Beta;
 
 import io.github.thebusybiscuit.slimefun5.implementation.Slimefun;
 import io.github.thebusybiscuit.slimefun5.storage.backend.RawYaml;
+import io.github.thebusybiscuit.slimefun5.storage.backend.StorageLoadException;
 import io.github.thebusybiscuit.slimefun5.storage.backend.jdbc.JdbcBackend;
 import io.github.thebusybiscuit.slimefun5.storage.backend.jdbc.JdbcStorage;
 import io.github.thebusybiscuit.slimefun5.storage.backend.legacy.LegacyFileBackend;
@@ -108,6 +110,11 @@ public class MigrationService {
                     "[storage] Migrated world \"{0}\" to the database ({1} block ids). Flat backup: *.migrated-backup-{2}",
                     new Object[] { world.getName(), blockIdCount, ts });
         } catch (Exception | LinkageError x) {
+            if (x instanceof SQLException && JdbcBackend.isConnectionLost((SQLException) x)) {
+                // Only a part may have arrived. If the world went on with it, the retry would undo what changed since
+                throw new StorageLoadException("The database was lost while world \"" + world.getName() + "\" was migrated to it", x);
+            }
+
             Slimefun.logger().log(Level.SEVERE, x, () -> "[storage] Migration FAILED for world \"" + world.getName() + "\" - flat files kept intact, will retry next boot");
             // Do NOT set the flag, do NOT rename anything - retried next boot, no data loss.
         }

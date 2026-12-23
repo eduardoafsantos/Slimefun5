@@ -33,6 +33,9 @@ public class MySqlProvider implements ConnectionProvider {
     private static final int ANSWER_MILLIS = 60_000;
     private static final long PAUSE_AFTER_FAILURE = TimeUnit.SECONDS.toNanos(5);
 
+    /** How long a start waits for the database, which starts at the same time when the whole machine does. */
+    private static final long START_PATIENCE = TimeUnit.SECONDS.toNanos(60);
+
     private final String url;
     private final Properties properties;
     private final Driver driver;
@@ -70,6 +73,36 @@ public class MySqlProvider implements ConnectionProvider {
         return connection;
     }
 
+    /** Waits for a database that cannot be reached yet. Whoever connects next finds out if it still cannot. */
+    public void awaitStart() {
+        long start = System.nanoTime();
+        boolean isAnnounced = false;
+
+        while (System.nanoTime() - start < START_PATIENCE) {
+            try {
+                conn();
+                return;
+            } catch (SQLException e) {
+                // Waiting does not mend a wrong password or a missing database
+                if (!JdbcBackend.isConnectionLost(e)) {
+                    return;
+                }
+            }
+
+            if (!isAnnounced) {
+                isAnnounced = true;
+                Slimefun.logger().log(Level.WARNING, "The MySQL server cannot be reached, waiting up to {0} seconds for it to start...", TimeUnit.NANOSECONDS.toSeconds(START_PATIENCE));
+            }
+
+            try {
+                TimeUnit.NANOSECONDS.sleep(PAUSE_AFTER_FAILURE);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return;
+            }
+        }
+    }
+
     private void setUnlessConfigured(String property, String value) {
         if (!isConfigured(property)) {
             properties.setProperty(property, value);
@@ -86,7 +119,7 @@ public class MySqlProvider implements ConnectionProvider {
      */
     private Connection connect() throws SQLException {
         if (lastFailure != null && System.nanoTime() - failedAt < PAUSE_AFTER_FAILURE) {
-            throw new SQLException("The database did not answer a moment ago", lastFailure);
+            throw new SQLException("The database did not answer a moment ago", lastFailure.getSQLState(), lastFailure);
         }
 
         try {

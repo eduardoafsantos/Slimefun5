@@ -136,7 +136,19 @@ public class BlockStorage {
 
         BlockStorageBackend backend = Slimefun.getBlockStorageBackend();
 
+        // All of it is read before any of it is used, so a world whose data cannot be read is not loaded in part
         Map<String, Map<Location, Config>> loadedBlocks = backend.loadWorldBlocks(world);
+        Map<String, BlockInfoConfig> loadedChunks = backend.loadChunksForWorld(world);
+
+        // TODO: properly support loading inventories within unit tests
+        if (!Slimefun.instance().isUnitTest()) {
+            this.inventories.putAll(backend.loadWorldInventories(world));
+
+            if (!universalInventoriesLoaded) {
+                Slimefun.getRegistry().getUniversalInventories().putAll(backend.loadUniversalInventories());
+                universalInventoriesLoaded = true;
+            }
+        }
 
         for (Map.Entry<String, Map<Location, Config>> fileEntry : loadedBlocks.entrySet()) {
             String fileName = fileEntry.getKey();
@@ -165,18 +177,7 @@ public class BlockStorage {
             }
         }
 
-        Slimefun.getRegistry().getChunks().putAll(backend.loadChunksForWorld(world));
-
-        // TODO: properly support loading inventories within unit tests
-        if (!Slimefun.instance().isUnitTest()) {
-            this.inventories.putAll(backend.loadWorldInventories(world));
-
-            if (!universalInventoriesLoaded) {
-                universalInventoriesLoaded = true;
-                Slimefun.getRegistry().getUniversalInventories().putAll(backend.loadUniversalInventories());
-            }
-        }
-
+        Slimefun.getRegistry().getChunks().putAll(loadedChunks);
         Slimefun.getRegistry().getWorlds().put(world.getName(), this);
     }
 
@@ -886,6 +887,11 @@ public class BlockStorage {
     }
 
     public static void setChunkInfo(World world, int x, int z, String key, String value) {
+        if (!isWorldLoaded(world)) {
+            // Would be written over what is stored for the chunk
+            return;
+        }
+
         String serializedChunk = serializeChunk(world, x, z);
         BlockInfoConfig cfg = Slimefun.getRegistry().getChunks().get(serializedChunk);
 

@@ -12,10 +12,10 @@ import io.github.thebusybiscuit.slimefun5.implementation.Slimefun;
 import io.github.thebusybiscuit.slimefun5.implementation.listeners.TeleporterListener;
 import io.github.thebusybiscuit.slimefun5.implementation.listeners.WorldListener;
 import io.github.thebusybiscuit.slimefun5.implementation.setup.PostSetup;
+import io.github.thebusybiscuit.slimefun5.storage.WorldDataLoader;
+import io.github.thebusybiscuit.slimefun5.storage.backend.StorageLoadException;
 import io.github.thebusybiscuit.slimefun5.storage.backend.jdbc.JdbcStorage;
 import io.github.thebusybiscuit.slimefun5.storage.backend.migration.MigrationService;
-
-import me.mrCookieSlime.Slimefun.api.BlockStorage;
 
 /**
  * This Task initializes all items, some listeners and various other stuff.
@@ -56,28 +56,30 @@ public class SlimefunStartupTask implements Runnable {
         MigrationService svc = Slimefun.getStorageMigration();
 
         if (svc != null) {
-            svc.migrateUniversalIfNeeded();
+            try {
+                svc.migrateUniversalIfNeeded();
 
-            // One-time import of flat-file player data into the DB (only when player data uses a JDBC store).
-            if (Slimefun.getPlayerStorage() instanceof JdbcStorage) {
-                svc.migratePlayerDataIfNeeded((JdbcStorage) Slimefun.getPlayerStorage());
+                // One-time import of flat-file player data into the DB (only when player data uses a JDBC store).
+                if (Slimefun.getPlayerStorage() instanceof JdbcStorage) {
+                    svc.migratePlayerDataIfNeeded((JdbcStorage) Slimefun.getPlayerStorage());
+                }
+            } catch (StorageLoadException x) {
+                Slimefun.logger().log(Level.SEVERE, x, () -> "Could not find out whether there are flat files to migrate, this is tried again at the next start");
             }
         }
 
+        WorldDataLoader loader = new WorldDataLoader(plugin);
+
         for (World world : Bukkit.getWorlds()) {
             try {
-                if (svc != null) {
-                    svc.migrateWorldIfNeeded(world);
-                }
-
-                new BlockStorage(world);
+                loader.load(world);
             } catch (Exception x) {
                 Slimefun.logger().log(Level.SEVERE, x, () -> "An Error occurred while trying to load World \"" + world.getName() + "\" for Slimefun v" + Slimefun.getVersion());
             }
         }
 
         // Load/Unload Worlds, only after all plugins have started up. Fixes #2862
-        new WorldListener(this.plugin);
+        new WorldListener(this.plugin, loader);
 
         // Only load this Listener if the corresponding items are enabled
         if (isEnabled("ELEVATOR_PLATE", "GPS_ACTIVATION_DEVICE_SHARED", "GPS_ACTIVATION_DEVICE_PERSONAL")) {

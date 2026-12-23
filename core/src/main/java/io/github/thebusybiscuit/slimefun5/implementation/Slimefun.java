@@ -421,8 +421,10 @@ public class Slimefun extends JavaPlugin implements SlimefunAddon {
         try {
             switch (backend) {
                 case MYSQL:
-                    blockStorageBackend = new JdbcBackend(new MySqlDialect(), new MySqlProvider(
-                        StorageBackendConfig.mysqlUrl(), StorageBackendConfig.mysqlUser(), StorageBackendConfig.mysqlPassword()));
+                    MySqlProvider blockDatabase = new MySqlProvider(
+                        StorageBackendConfig.mysqlUrl(), StorageBackendConfig.mysqlUser(), StorageBackendConfig.mysqlPassword());
+                    blockDatabase.awaitStart();
+                    blockStorageBackend = new JdbcBackend(new MySqlDialect(), blockDatabase);
                     playerStorage = new JdbcStorage("mysql", new MySqlDialect(), new MySqlProvider(
                         StorageBackendConfig.mysqlUrl(), StorageBackendConfig.mysqlUser(), StorageBackendConfig.mysqlPassword()));
                     logger.log(Level.INFO, "Using MySQL database storage for block and player data");

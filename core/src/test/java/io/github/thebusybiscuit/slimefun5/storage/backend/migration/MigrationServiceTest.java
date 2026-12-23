@@ -36,6 +36,7 @@ import io.github.thebusybiscuit.slimefun5.api.player.PlayerBackpack;
 import io.github.thebusybiscuit.slimefun5.api.researches.Research;
 import io.github.thebusybiscuit.slimefun5.implementation.Slimefun;
 import io.github.thebusybiscuit.slimefun5.libraries.keys.NamespacedKey;
+import io.github.thebusybiscuit.slimefun5.storage.backend.StorageLoadException;
 import io.github.thebusybiscuit.slimefun5.storage.backend.jdbc.JdbcBackend;
 import io.github.thebusybiscuit.slimefun5.storage.backend.jdbc.JdbcStorage;
 import io.github.thebusybiscuit.slimefun5.storage.backend.jdbc.PickyDatabase;
@@ -185,12 +186,46 @@ class MigrationServiceTest {
         // closed), so we only assert on the filesystem state.
         jdbc.close();
 
-        Assertions.assertDoesNotThrow(() -> migration.migrateWorldIfNeeded(failWorld));
+        Assertions.assertThrows(StorageLoadException.class, () -> migration.migrateWorldIfNeeded(failWorld));
 
         Assertions.assertTrue(blocksDir.isDirectory(), "flat block dir must remain in place after a failed H2 write");
 
         File backupDir = new File(BlockStorage.PATH_BLOCKS + failWorld.getName() + ".migrated-backup-99999");
         Assertions.assertFalse(backupDir.exists(), "no backup sibling must be created when migration fails");
+    }
+
+    @Test
+    void testADatabaseLostHalfWayIsReportedAndMigratedToAgain() {
+        World world = server.createWorld(WorldCreator.name("migration-lost").environment(Environment.NORMAL));
+        Location machine = new Location(world, 1, 64, 1);
+        BlockInfoConfig info = new BlockInfoConfig();
+        info.setValue("id", "TEST");
+        File blocksDir = new File(BlockStorage.PATH_BLOCKS + world.getName());
+        blocksDir.mkdirs();
+        Config blockFile = new Config(new File(blocksDir, "TEST.sfb"));
+        blockFile.setValue(BlockStorage.serializeLocation(machine), BlockStorage.serializeBlockInfo(info));
+        blockFile.save();
+        BlockMenu menu = new BlockMenu(new TestBlockMenuPreset("MIGRATION_LOST"), machine);
+        menu.replaceExistingItem(0, new ItemStack(Material.DIAMOND, 5));
+        menu.save(machine);
+        PickyDatabase database = new PickyDatabase("jdbc:h2:mem:sf_migration_lost;DB_CLOSE_DELAY=-1", value -> false);
+        JdbcBackend jdbc = database.blockStorage();
+        MigrationService migration = new MigrationService(jdbc, 4242L);
+
+        try {
+            database.beforeNextWrite(() -> database.setDown(true));
+            Assertions.assertThrows(StorageLoadException.class, () -> migration.migrateWorldIfNeeded(world));
+            Assertions.assertTrue(blocksDir.isDirectory());
+
+            database.setDown(false);
+            Assertions.assertNull(jdbc.getMeta("migrated.world." + world.getName()));
+            migration.migrateWorldIfNeeded(world);
+
+            Assertions.assertNotNull(jdbc.getMeta("migrated.world." + world.getName()));
+            Assertions.assertEquals(5, jdbc.loadWorldInventories(world).get(machine).getItemInSlot(0).getAmount());
+        } finally {
+            jdbc.close();
+        }
     }
 
     @Test
