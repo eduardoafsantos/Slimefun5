@@ -66,7 +66,7 @@ class WorldDataLoaderTest {
     }
 
     @Test
-    void aWorldIsLoadedOnceTheDatabaseIsBack() {
+    void aWorldIsLoadedOnceTheDatabaseIsBack() throws InterruptedException {
         database.setDown(true);
         loader.load(world);
         Assertions.assertTrue(loader.isWaitingFor(world));
@@ -77,14 +77,13 @@ class WorldDataLoaderTest {
         Assertions.assertTrue(loader.isWaitingFor(world));
 
         database.setDown(false);
-        waitForNextTry();
-        waitForNextTry();
+        waitUntilLoaded();
         Assertions.assertFalse(loader.isWaitingFor(world));
         Assertions.assertEquals("A", BlockStorage.checkID(machine));
     }
 
     @Test
-    void blocksCannotBeBrokenUntilTheirDataIsThere() {
+    void blocksCannotBeBrokenUntilTheirDataIsThere() throws InterruptedException {
         Block block = machine.getBlock();
         block.setType(Material.FURNACE);
 
@@ -93,7 +92,7 @@ class WorldDataLoaderTest {
         Assertions.assertTrue(breakBlock(block).isCancelled());
 
         database.setDown(false);
-        waitForNextTry();
+        waitUntilLoaded();
         Assertions.assertFalse(breakBlock(block).isCancelled());
     }
 
@@ -121,6 +120,14 @@ class WorldDataLoaderTest {
         BlockBreakEvent event = new BlockBreakEvent(block, server.addPlayer());
         loader.onBreak(event);
         return event;
+    }
+
+    /** @implNote The scheduler does not wait for a thread that is only about to start, so the result is waited for instead. */
+    private void waitUntilLoaded() throws InterruptedException {
+        for (int i = 0; loader.isWaitingFor(world) && i < 1000; i++) {
+            server.getScheduler().performTicks(10);
+            Thread.sleep(10);
+        }
     }
 
     private void waitForNextTry() {
