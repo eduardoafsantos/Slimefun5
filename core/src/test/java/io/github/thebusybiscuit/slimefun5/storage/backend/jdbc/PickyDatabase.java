@@ -19,7 +19,12 @@ public final class PickyDatabase implements ConnectionProvider {
     private volatile Runnable nextWrite = () -> {};
 
     public PickyDatabase(String url, Predicate<String> isRefused) {
-        this.connection = new EmbeddedH2Provider(url).conn();
+        try {
+            this.connection = new EmbeddedH2Provider(url).conn();
+        } catch (SQLException x) {
+            throw new IllegalStateException(x);
+        }
+
         this.isRefused = isRefused;
     }
 

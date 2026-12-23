@@ -14,5 +14,16 @@ interface ConnectionProvider {
     @Nonnull
     Connection conn() throws SQLException;
 
+    /**
+     * The connection for a write that is tried again later when this throws.
+     *
+     * @throws SQLException
+     *             When there is no connection, or no room to store anything
+     */
+    @Nonnull
+    default Connection connForWriting() throws SQLException {
+        return conn();
+    }
+
     void close();
 }

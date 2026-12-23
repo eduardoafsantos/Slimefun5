@@ -84,7 +84,7 @@ public class MySqlProvider implements ConnectionProvider {
                 return;
             } catch (SQLException e) {
                 // Waiting does not mend a wrong password or a missing database
-                if (!JdbcBackend.isConnectionLost(e)) {
+                if (!JdbcBackend.isUnavailable(e)) {
                     return;
                 }
             }

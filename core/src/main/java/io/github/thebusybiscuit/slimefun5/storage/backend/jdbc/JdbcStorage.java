@@ -295,7 +295,7 @@ public class JdbcStorage implements Storage {
     public boolean isWorking() {
         synchronized (lock) {
             try {
-                Connection connection = provider.conn();
+                Connection connection = provider.connForWriting();
                 connection.setAutoCommit(false);
 
                 try {
@@ -333,7 +333,7 @@ public class JdbcStorage implements Storage {
     private void inTransaction(@Nonnull UUID uuid, @Nonnull SqlAction action) {
         synchronized (lock) {
             try {
-                Connection connection = provider.conn();
+                Connection connection = provider.connForWriting();
                 connection.setAutoCommit(false);
                 boolean committed = false;
 

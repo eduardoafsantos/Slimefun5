@@ -130,9 +130,10 @@ public class JdbcBackend implements BlockStorageBackend {
         }
     }
 
-    /** Whether the database went away, rather than refuse what it was asked. */
-    public static boolean isConnectionLost(@Nonnull SQLException e) {
-        return e.getSQLState() != null && e.getSQLState().startsWith("08");
+    /** Whether the database went away or has no room, rather than refuse what it was asked. */
+    public static boolean isUnavailable(@Nonnull SQLException e) {
+        String state = e.getSQLState();
+        return state != null && (state.startsWith("08") || state.equals(EmbeddedH2Provider.DISK_FULL) || EmbeddedH2Provider.isClosed(e));
     }
 
     @Override
@@ -423,7 +424,7 @@ public class JdbcBackend implements BlockStorageBackend {
         }
 
         synchronized (lock) {
-            Connection connection = provider.conn();
+            Connection connection = provider.connForWriting();
             connection.setAutoCommit(false);
 
             try {
@@ -563,7 +564,7 @@ public class JdbcBackend implements BlockStorageBackend {
     public void setMeta(@Nonnull String key, @Nonnull String value) {
         synchronized (lock) {
             try {
-                Connection connection = provider.conn();
+                Connection connection = provider.connForWriting();
 
                 try (PreparedStatement st = connection.prepareStatement(dialect.upsertMeta())) {
                     st.setString(1, key);
