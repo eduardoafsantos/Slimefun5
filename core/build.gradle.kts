@@ -328,6 +328,13 @@ tasks {
         include("**/ItemIdentityForgeryTest*")
         include("**/TestItemStackWrapper*")
         include("**/WoodcutterAndroidReplantTest*")
+        include("**/AndroidProtectionTest*")
+        include("**/BrewerAndBinderTest*")
+        include("**/VanillaUseTest*")
+        include("**/OpenWhileSavedTest*")
+        include("**/H2UrlTest*")
+        include("**/TestSoulboundListener*")
+        include("**/TestCargoNodeListener*")
     }
 
     processResources {
