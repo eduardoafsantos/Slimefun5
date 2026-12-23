@@ -85,7 +85,7 @@ public enum MinecraftVersion {
     /**
      * This constant represents Minecraft (Java Edition) Version 1.26
      */
-    MINECRAFT_1_26(26, "1.26.x"),
+    MINECRAFT_1_26(26, "26.x"),
 
     /**
      * This constant represents an exceptional state in which we were unable
