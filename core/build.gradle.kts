@@ -335,6 +335,7 @@ tasks {
         include("**/H2UrlTest*")
         include("**/WorldDataLoaderTest*")
         include("**/OldEventNameTest*")
+        include("**/CrucibleTest*")
         include("**/TestSoulboundListener*")
         include("**/TestCargoNodeListener*")
     }

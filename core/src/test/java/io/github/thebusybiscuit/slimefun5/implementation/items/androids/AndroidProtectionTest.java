@@ -2,6 +2,8 @@ package io.github.thebusybiscuit.slimefun5.implementation.items.androids;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.Collections;
+import java.util.List;
 import java.util.UUID;
 
 import org.bukkit.Effect;
@@ -11,9 +13,12 @@ import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.Ageable;
 import org.bukkit.entity.EntityType;
+import org.bukkit.entity.Item;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.metadata.FixedMetadataValue;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -28,6 +33,7 @@ import io.github.thebusybiscuit.slimefun5.api.items.ItemGroup;
 import io.github.thebusybiscuit.slimefun5.api.items.SlimefunItemStack;
 import io.github.thebusybiscuit.slimefun5.api.recipes.RecipeType;
 import io.github.thebusybiscuit.slimefun5.implementation.Slimefun;
+import io.github.thebusybiscuit.slimefun5.implementation.listeners.ButcherAndroidListener;
 import io.github.thebusybiscuit.slimefun5.integrations.IntegrationsManager;
 import io.github.thebusybiscuit.slimefun5.libraries.keys.NamespacedKey;
 
@@ -94,6 +100,50 @@ class AndroidProtectionTest {
         allow(true);
         butcher.attack(android, BlockFace.NORTH, entity -> true);
         Assertions.assertTrue(cow.getHealth() < health);
+    }
+
+    @Test
+    void aMobThatSurvivesTheButcherIsNoLongerItsKill() {
+        ButcherAndroid butcher = place(new ButcherAndroid(itemGroup, 1, new SlimefunItemStack("MARK_BUTCHER", Material.PLAYER_HEAD), RecipeType.NULL, new ItemStack[9]));
+        LivingEntity cow = (LivingEntity) android.getWorld().spawnEntity(android.getRelative(BlockFace.NORTH, 2).getLocation(), EntityType.COW);
+        double health = cow.getHealth();
+
+        allow(true);
+        butcher.attack(android, BlockFace.NORTH, entity -> true);
+
+        Assertions.assertTrue(cow.getHealth() > 0 && cow.getHealth() < health);
+        Assertions.assertFalse(cow.hasMetadata("android_killer"));
+    }
+
+    @Test
+    void theDropsStayWhereTheyAreWhenTheButcherIsGone() {
+        ButcherAndroid butcher = place(new ButcherAndroid(itemGroup, 1, new SlimefunItemStack("GONE_BUTCHER", Material.PLAYER_HEAD), RecipeType.NULL, new ItemStack[9]));
+
+        Assertions.assertTrue(dropsLeftAfterAKillOf(butcher, false).isEmpty());
+        Assertions.assertFalse(dropsLeftAfterAKillOf(butcher, true).isEmpty());
+    }
+
+    private List<Item> dropsLeftAfterAKillOf(ButcherAndroid butcher, boolean isGone) {
+        Location place = android.getRelative(BlockFace.NORTH, 2).getLocation();
+        Item drop = android.getWorld().dropItem(place, new ItemStack(Material.LEATHER));
+        LivingEntity cow = Mockito.mock(LivingEntity.class);
+        Mockito.when(cow.hasMetadata("android_killer")).thenReturn(true);
+        Mockito.when(cow.getMetadata("android_killer")).thenReturn(Collections.singletonList(new FixedMetadataValue(Slimefun.instance(), new AndroidInstance(butcher, android))));
+        Mockito.when(cow.getNearbyEntities(0.5D, 0.5D, 0.5D)).thenReturn(Collections.singletonList(drop));
+        Mockito.when(cow.getType()).thenReturn(EntityType.COW);
+        Mockito.when(cow.getWorld()).thenReturn(android.getWorld());
+        Mockito.when(cow.getLocation()).thenReturn(place);
+        EntityDeathEvent event = Mockito.mock(EntityDeathEvent.class);
+        Mockito.when(event.getEntity()).thenReturn(cow);
+        Mockito.when(event.getEntityType()).thenReturn(EntityType.COW);
+
+        if (isGone) {
+            BlockStorage.deleteLocationInfoUnsafely(android.getLocation(), true);
+        }
+
+        new ButcherAndroidListener(Slimefun.instance()).onDeath(event);
+
+        return drop.isValid() ? Collections.singletonList(drop) : Collections.emptyList();
     }
 
     @Test

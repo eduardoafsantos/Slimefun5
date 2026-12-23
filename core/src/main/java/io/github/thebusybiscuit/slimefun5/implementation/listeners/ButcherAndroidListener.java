@@ -27,6 +27,8 @@ import io.github.thebusybiscuit.slimefun5.implementation.items.androids.ButcherA
 import io.github.thebusybiscuit.slimefun5.utils.SlimefunUtils;
 import io.github.thebusybiscuit.slimefun5.utils.compatibility.MaterialCompat;
 
+import me.mrCookieSlime.Slimefun.api.BlockStorage;
+
 /**
  * This {@link Listener} handles the collection of drops from an {@link Entity} that was
  * killed by a {@link ButcherAndroid}.
@@ -48,6 +50,11 @@ public class ButcherAndroidListener implements Listener {
             AndroidInstance obj = (AndroidInstance) e.getEntity().getMetadata(METADATA_KEY).get(0).value();
 
             Slimefun.runSync(() -> {
+                // The android moved or was broken, so the drops stay where they are
+                if (BlockStorage.getInventory(obj.getBlock()) == null) {
+                    return;
+                }
+
                 List<ItemStack> items = new ArrayList<>();
 
                 // Collect any nearby dropped items

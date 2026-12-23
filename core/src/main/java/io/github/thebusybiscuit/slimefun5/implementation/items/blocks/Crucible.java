@@ -217,7 +217,8 @@ public class Crucible extends SimpleSlimefunItem<BlockUseHandler> implements Rec
             }
 
             if (BlockStorage.hasBlockInfo(block)) {
-                BlockStorage.clearBlockInfo(block);
+                SoundEffect.CRUCIBLE_BLOCK_BREAK_SOUND.playAt(block);
+                return;
             }
         }
         runPostTask(block, water ? SoundEffect.CRUCIBLE_PLACE_WATER_SOUND : SoundEffect.CRUCIBLE_PLACE_LAVA_SOUND, 1);

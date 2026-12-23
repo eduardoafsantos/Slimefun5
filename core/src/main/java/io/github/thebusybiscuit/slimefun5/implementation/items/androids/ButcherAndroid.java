@@ -78,6 +78,9 @@ public class ButcherAndroid extends ProgrammableAndroid {
                 n.setMetadata(METADATA_KEY, new FixedMetadataValue(Slimefun.instance(), new AndroidInstance(this, b)));
 
                 ((LivingEntity) n).damage(damage);
+
+                // It died within that call or survived, and then whoever kills it later keeps the drops
+                n.removeMetadata(METADATA_KEY, Slimefun.instance());
                 break;
             }
         }
