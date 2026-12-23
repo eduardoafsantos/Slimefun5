@@ -186,7 +186,7 @@ public class BlockPlacer extends SlimefunItem {
 
     @ParametersAreNonnullByDefault
     private void placeSlimefunBlock(SlimefunItem sfItem, ItemStack item, Block block, Dispenser dispenser) {
-        BlockPlacerPlaceEvent e = new BlockPlacerPlaceEvent(dispenser.getBlock(), item, block);
+        BlockPlacerPlaceEvent e = new io.github.thebusybiscuit.slimefun4.api.events.BlockPlacerPlaceEvent(dispenser.getBlock(), item, block);
         Bukkit.getPluginManager().callEvent(e);
 
         if (!e.isCancelled()) {
@@ -212,7 +212,7 @@ public class BlockPlacer extends SlimefunItem {
 
     @ParametersAreNonnullByDefault
     private void placeBlock(ItemStack item, Block facedBlock, Dispenser dispenser) {
-        BlockPlacerPlaceEvent e = new BlockPlacerPlaceEvent(dispenser.getBlock(), item, facedBlock);
+        BlockPlacerPlaceEvent e = new io.github.thebusybiscuit.slimefun4.api.events.BlockPlacerPlaceEvent(dispenser.getBlock(), item, facedBlock);
         Bukkit.getPluginManager().callEvent(e);
 
         if (!e.isCancelled()) {

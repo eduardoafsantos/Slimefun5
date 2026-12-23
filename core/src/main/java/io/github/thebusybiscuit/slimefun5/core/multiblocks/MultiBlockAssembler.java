@@ -264,7 +264,7 @@ public final class MultiBlockAssembler {
         BlockPlacerPlaceEvent event = null;
 
         if (allowsBlockPlacer(sfItem)) {
-            event = new BlockPlacerPlaceEvent(anchor, sfItem.getItem(), cell);
+            event = new io.github.thebusybiscuit.slimefun4.api.events.BlockPlacerPlaceEvent(anchor, sfItem.getItem(), cell);
             Bukkit.getPluginManager().callEvent(event);
 
             if (event.isCancelled()) {
