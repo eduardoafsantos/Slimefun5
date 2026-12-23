@@ -1,16 +1,16 @@
 # Slimefun5
 
-[![Build Status](https://Slimefun5.github.io/builds/Slimefun5/Slimefun5/stable/badge.svg)](https://Slimefun5.github.io/builds/Slimefun5/Slimefun5/stable)
-![GitHub Downloads (all assets, all releases)](https://img.shields.io/github/downloads/Slimefun5/Slimefun5/total)
-[![GitHub Followers](https://img.shields.io/github/followers/Slimefun5?style=social)](https://github.com/Slimefun5)
-[![GitHub Stars](https://img.shields.io/github/stars/Slimefun5/Slimefun5?style=social)](https://github.com/Slimefun5/Slimefun5)
+[![Build Status](https://Slimefun5.github.io/builds/eduardoafsantos/Slimefun5/stable/badge.svg)](https://Slimefun5.github.io/builds/eduardoafsantos/Slimefun5/stable)
+![GitHub Downloads (all assets, all releases)](https://img.shields.io/github/downloads/eduardoafsantos/Slimefun5/total)
+[![GitHub Followers](https://img.shields.io/github/followers/eduardoafsantos?style=social)](https://github.com/eduardoafsantos)
+[![GitHub Stars](https://img.shields.io/github/stars/eduardoafsantos/Slimefun5?style=social)](https://github.com/eduardoafsantos/Slimefun5)
 [![bStats](https://bStats.org/signatures/bukkit/Slimefun%205.svg)](https://bStats.org/plugin/bukkit/Slimefun%205/31272)
 
 Slimefun is a Paper plugin that simulates a modpack-like atmosphere by adding over 500 new items and recipes to your Minecraft Server.
 
 ## Requirements
 - Java 25
-- Paper 26.1.2
+- Paper 26.3
 
 It offers everything you could possibly imagine, from Backpacks to Jetpacks! Slimefun lets every player decide on their own how much they want to dive into Magic or Tech.
 We got everything from magical wands to nuclear reactors.
@@ -47,7 +47,7 @@ plugins {
 }
 
 dependencies {
-    "githubCompileOnly"("Slimefun5:Slimefun5:v5.3.3")
+    "githubCompileOnly"("eduardoafsantos:Slimefun5:v1.0.0")
 }
 ```
 
