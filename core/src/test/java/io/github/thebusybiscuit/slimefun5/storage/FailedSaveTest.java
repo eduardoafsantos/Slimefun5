@@ -253,6 +253,41 @@ class FailedSaveTest {
         Assertions.assertEquals(positions(1, 2), backend.loadWorldBlocks(world).get("A").keySet());
     }
 
+    /** Such files stay behind when a server used flat files for a while, or was switched to them and back. */
+    @Test
+    void filesLeftFromBeforeDoNotOverwriteTheDatabase() {
+        new File(BlockStorage.PATH_BLOCKS + "failing").mkdirs();
+        Config left = new Config(BlockStorage.PATH_BLOCKS + "failing/A.sfb");
+        left.setValue(BlockStorage.serializeLocation(at(1)), "{\"id\":\"A\",\"charge\":\"1\"}");
+        left.setValue(BlockStorage.serializeLocation(at(9)), "{\"id\":\"A\"}");
+        left.save();
+        use("jdbc");
+        BlockStorage.addBlockInfo(at(1), "id", "A");
+        BlockStorage.addBlockInfo(at(1), "charge", "20");
+        storage.save();
+
+        BlockStorage.addBlockInfo(at(2), "id", "A");
+        storage.save();
+
+        Map<Location, Config> blocks = backend.loadWorldBlocks(world).get("A");
+        Assertions.assertEquals(positions(1, 2), blocks.keySet());
+        Assertions.assertEquals("20", blocks.get(at(1)).getString("charge"));
+    }
+
+    @Test
+    void breakingABlockWithAUniversalMenuSavesTheMenuToTheDatabase() {
+        use("jdbc");
+        new NineSlots("BROKEN_UNIVERSAL", true);
+        BlockStorage.addBlockInfo(at(1), "id", "BROKEN_UNIVERSAL");
+        BlockStorage.getUniversalInventory("BROKEN_UNIVERSAL").replaceExistingItem(3, new ItemStack(Material.EMERALD));
+
+        BlockStorage.deleteLocationInfoUnsafely(at(1), true);
+        storage.save();
+
+        Assertions.assertEquals(Material.EMERALD, backend.loadUniversalInventories().get("BROKEN_UNIVERSAL").getItemInSlot(3).getType());
+        Assertions.assertFalse(new File(BlockStorage.PATH_UNIVERSAL_INVENTORIES + "BROKEN_UNIVERSAL.sfi").exists());
+    }
+
     private static AtomicInteger countErrors() {
         AtomicInteger errors = new AtomicInteger();
         Slimefun.logger().setFilter(entry -> {

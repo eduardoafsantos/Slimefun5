@@ -1,5 +1,6 @@
 package me.mrCookieSlime.Slimefun.api;
 
+import java.io.File;
 import java.io.IOException;
 import java.io.StringWriter;
 import java.util.ArrayList;
@@ -24,6 +25,7 @@ import org.bukkit.Chunk;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.block.Block;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.HumanEntity;
 import org.bukkit.inventory.ItemStack;
 
@@ -252,7 +254,9 @@ public class BlockStorage {
     }
 
     private Config openFile(String id) {
-        return new Config(PATH_BLOCKS + world.getName() + '/' + id + ".sfb");
+        File file = new File(PATH_BLOCKS + world.getName() + '/' + id + ".sfb");
+        // A database is given the changes alone. A file left from before it would overwrite what is newer there
+        return Slimefun.getBlockStorageBackend().replacesWholeIds() ? new Config(file) : new Config(file, new YamlConfiguration());
     }
 
     public void saveAndRemove() {

@@ -3,6 +3,7 @@ package me.mrCookieSlime.Slimefun.api.inventory;
 import java.io.File;
 
 import io.github.bakedlibs.dough.config.Config;
+import io.github.thebusybiscuit.slimefun5.implementation.Slimefun;
 import io.github.thebusybiscuit.slimefun5.storage.backend.StoredMenu;
 
 // This class will be deprecated, relocated and rewritten in a future version.
@@ -35,7 +36,8 @@ public class UniversalBlockMenu extends DirtyChestMenu {
     }
 
     public void save() {
-        if (!isDirty()) {
+        // With a database it stays unsaved here, and the next save writes it there
+        if (!isDirty() || !Slimefun.getBlockStorageBackend().replacesWholeIds()) {
             return;
         }
 
