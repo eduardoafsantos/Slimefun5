@@ -8,6 +8,8 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
 import java.util.logging.Level;
 
@@ -46,6 +48,7 @@ import io.github.thebusybiscuit.slimefun5.core.attributes.RecipeDisplayItem;
 import io.github.thebusybiscuit.slimefun5.core.handlers.BlockBreakHandler;
 import io.github.thebusybiscuit.slimefun5.core.handlers.BlockPlaceHandler;
 import io.github.thebusybiscuit.slimefun5.core.services.sounds.SoundEffect;
+import io.github.thebusybiscuit.slimefun5.core.machines.OutputOverflow;
 import io.github.thebusybiscuit.slimefun5.core.machines.VersionItemForms;
 import io.github.thebusybiscuit.slimefun5.implementation.Slimefun;
 import io.github.thebusybiscuit.slimefun5.implementation.SlimefunItems;
@@ -63,6 +66,7 @@ import me.mrCookieSlime.Slimefun.Objects.handlers.BlockTicker;
 import me.mrCookieSlime.Slimefun.api.BlockStorage;
 import me.mrCookieSlime.Slimefun.api.inventory.BlockMenu;
 import me.mrCookieSlime.Slimefun.api.inventory.BlockMenuPreset;
+import me.mrCookieSlime.Slimefun.api.inventory.InventoryFit;
 import me.mrCookieSlime.Slimefun.api.item_transport.ItemTransportFlow;
 import io.github.thebusybiscuit.slimefun5.utils.compatibility.MaterialCompat;
 
@@ -73,10 +77,13 @@ public class ProgrammableAndroid extends SlimefunItem implements InventoryBlock,
     private static final int[] OUTPUT_BORDER = { 10, 11, 12, 13, 14, 19, 23, 28, 32, 37, 38, 39, 40, 41 };
     private static final String DEFAULT_SCRIPT = "START-TURN_LEFT-REPEAT";
     private static final int MAX_SCRIPT_LENGTH = 54;
+    private static final double PILE_RADIUS = 8;
+    private static final int STATUS_SLOT = 12;
 
     protected final List<MachineFuel> fuelTypes = new ArrayList<>();
     protected final String texture;
     private final int tier;
+    private final Set<Material> overflowTypes = ConcurrentHashMap.newKeySet();
 
     @ParametersAreNonnullByDefault
     public ProgrammableAndroid(ItemGroup itemGroup, int tier, SlimefunItemStack item, RecipeType recipeType, ItemStack[] recipe) {
@@ -829,10 +836,16 @@ public class ProgrammableAndroid extends SlimefunItem implements InventoryBlock,
         if (item != null && item.getType() != Material.AIR) {
             for (MachineFuel fuel : fuelTypes) {
                 if (fuel.test(item)) {
+                    ItemStack bucket = new ItemStack(Material.BUCKET);
+
+                    if (getFuelSource() == AndroidFuelSource.LIQUID && !hasRoomFor(b, menu, bucket)) {
+                        return;
+                    }
+
                     menu.consumeItem(43);
 
                     if (getFuelSource() == AndroidFuelSource.LIQUID) {
-                        menu.pushItem(new ItemStack(Material.BUCKET), getOutputSlots());
+                        giveOrDrop(b, menu, bucket);
                     }
 
                     int fuelLevel = fuel.getTicks();
@@ -881,9 +894,50 @@ public class ProgrammableAndroid extends SlimefunItem implements InventoryBlock,
 
         if (inv != null) {
             for (ItemStack item : items) {
-                inv.pushItem(item, getOutputSlots());
+                giveOrDrop(b, inv, item);
             }
         }
+    }
+
+    /** Hands the android an item, the rest of which lies on the ground when its output is full. */
+    @ParametersAreNonnullByDefault
+    protected void giveOrDrop(Block b, BlockMenu menu, ItemStack item) {
+        ItemStack rest = menu.pushItem(item, getOutputSlots());
+
+        if (rest != null) {
+            overflowTypes.add(rest.getType());
+            OutputOverflow.drop(b.getLocation(), rest);
+        }
+    }
+
+    /**
+     * Whether the android may go on to earn these items: they fit, or its overflow has not piled up yet. It searches far
+     * enough that an android on the move does not leave pile after pile behind.
+     */
+    @ParametersAreNonnullByDefault
+    protected boolean hasRoomFor(Block b, BlockMenu menu, ItemStack... items) {
+        return showWhetherItWaits(menu, InventoryFit.fitAll(menu.toInventory(), items, getOutputSlots())
+            || !OutputOverflow.isPiledUp(b.getLocation(), PILE_RADIUS, lying -> Arrays.stream(items).anyMatch(item -> item.getType() == lying.getType())));
+    }
+
+    /**
+     * As {@link #hasRoomFor}, when what the android will earn is not known yet. Only what androids like it dropped before
+     * counts, and not what else lies around.
+     */
+    @ParametersAreNonnullByDefault
+    protected boolean hasRoomForAnything(Block b, BlockMenu menu) {
+        return showWhetherItWaits(menu, Arrays.stream(getOutputSlots()).anyMatch(slot -> menu.getItemInSlot(slot) == null)
+            || !OutputOverflow.isPiledUp(b.getLocation(), PILE_RADIUS, lying -> overflowTypes.contains(lying.getType())));
+    }
+
+    private static boolean showWhetherItWaits(BlockMenu menu, boolean hasRoom) {
+        if (!hasRoom) {
+            OutputOverflow.showWaiting(menu, STATUS_SLOT);
+        } else if (OutputOverflow.isShownWaiting(menu, STATUS_SLOT)) {
+            menu.replaceExistingItem(STATUS_SLOT, ChestMenuUtils.getOutputSlotTexture());
+        }
+
+        return hasRoom;
     }
 
     @ParametersAreNonnullByDefault

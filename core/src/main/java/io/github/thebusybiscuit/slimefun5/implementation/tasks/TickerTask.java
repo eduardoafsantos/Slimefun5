@@ -14,17 +14,13 @@ import javax.annotation.Nonnull;
 import javax.annotation.ParametersAreNonnullByDefault;
 
 import org.apache.commons.lang.Validate;
-import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.Location;
-import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.scheduler.BukkitScheduler;
 
-import io.github.bakedlibs.dough.blocks.BlockPosition;
 import io.github.bakedlibs.dough.blocks.ChunkPosition;
-import io.github.thebusybiscuit.slimefun5.api.ErrorReport;
 import io.github.thebusybiscuit.slimefun5.api.items.SlimefunItem;
 import io.github.thebusybiscuit.slimefun5.core.checks.sandbox.Sandbox;
 import io.github.thebusybiscuit.slimefun5.implementation.Slimefun;
@@ -54,11 +50,7 @@ public class TickerTask implements Runnable {
     private final Map<Location, Location> movingQueue = new ConcurrentHashMap<>();
     private final Map<Location, Boolean> deletionQueue = new ConcurrentHashMap<>();
 
-    /**
-     * This Map tracks how many bugs have occurred in a given Location .
-     * If too many bugs happen, we delete that Location.
-     */
-    private final Map<BlockPosition, Integer> bugs = new ConcurrentHashMap<>();
+    private final TickerFaults faults = new TickerFaults();
 
     private int tickRate;
     private boolean halted = false;
@@ -148,7 +140,7 @@ public class TickerTask implements Runnable {
         Config data = BlockStorage.getLocationInfo(l);
         SlimefunItem item = SlimefunItem.getById(data.getString("id"));
 
-        if (item != null && item.getBlockTicker() != null) {
+        if (item != null && item.getBlockTicker() != null && !faults.isStopped(item, l)) {
             BlockTicker ticker = item.getBlockTicker();
 
             // True once we have incremented the profiler's queued-sample count but nothing else will
@@ -191,7 +183,7 @@ public class TickerTask implements Runnable {
                     Slimefun.getProfiler().scheduleEntries(-1);
                 }
 
-                reportErrors(l, item, x);
+                faults.failed(item, l, x);
             }
         }
     }
@@ -199,34 +191,14 @@ public class TickerTask implements Runnable {
     @ParametersAreNonnullByDefault
     private void tickBlock(Location l, Block b, SlimefunItem item, Config data, long timestamp) {
         try {
-            item.getBlockTicker().tick(b, item, data);
+            if (!faults.isStopped(item, l)) {
+                item.getBlockTicker().tick(b, item, data);
+                faults.succeeded(l);
+            }
         } catch (Exception | LinkageError x) {
-            reportErrors(l, item, x);
+            faults.failed(item, l, x);
         } finally {
             Slimefun.getProfiler().closeEntry(l, item, timestamp);
-        }
-    }
-
-    @ParametersAreNonnullByDefault
-    private void reportErrors(Location l, SlimefunItem item, Throwable x) {
-        BlockPosition position = new BlockPosition(l);
-        int errors = bugs.getOrDefault(position, 0) + 1;
-
-        if (errors == 1) {
-            // Generate a new Error-Report
-            new ErrorReport<>(x, l, item);
-            bugs.put(position, errors);
-        } else if (errors == 4) {
-            Slimefun.logger().log(Level.SEVERE, "X: {0} Y: {1} Z: {2} ({3})", new Object[] { l.getBlockX(), l.getBlockY(), l.getBlockZ(), item.getId() });
-            Slimefun.logger().log(Level.SEVERE, "has thrown 4 error messages in the last 4 Ticks, the Block has been terminated.");
-            Slimefun.logger().log(Level.SEVERE, "Check your /plugins/Slimefun/error-reports/ folder for details.");
-            Slimefun.logger().log(Level.SEVERE, " ");
-            bugs.remove(position);
-
-            BlockStorage.deleteLocationInfoUnsafely(l, true);
-            Bukkit.getScheduler().scheduleSyncDelayedTask(Slimefun.instance(), () -> l.getBlock().setType(Material.AIR));
-        } else {
-            bugs.put(position, errors);
         }
     }
 
@@ -274,6 +246,13 @@ public class TickerTask implements Runnable {
             Validate.notNull(entry.getValue(), "Boolean toDestroy in locations cannot be null");
         }
         deletionQueue.putAll(locations);
+    }
+
+    /** Keeps the data of a block whose deletion was queued but which stays after all. */
+    public void cancelDelete(@Nonnull Location l) {
+        Validate.notNull(l, "Location must not be null!");
+
+        deletionQueue.remove(l);
     }
 
     /**
@@ -432,6 +411,7 @@ public class TickerTask implements Runnable {
      */
     public void disableTicker(@Nonnull Location l) {
         Validate.notNull(l, "Location cannot be null!");
+        faults.forget(l);
 
         ChunkPosition chunk = new ChunkPosition(l.getWorld(), l.getBlockX() >> 4, l.getBlockZ() >> 4);
         Set<Location> locations = tickingLocations.get(chunk);

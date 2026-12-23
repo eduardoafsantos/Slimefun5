@@ -5,15 +5,20 @@ package io.github.thebusybiscuit.slimefun5.storage.backend.jdbc;
  */
 class H2Dialect implements SqlDialect {
 
+    /**
+     * @implNote No index on {@code world} alone, which the primary keys serve. H2 would search it for each row it writes
+     *           into a table that was empty before, so importing 8000 menus took 20 seconds instead of 0.1.
+     */
     private static final String[] DDL = {
         "CREATE TABLE IF NOT EXISTS storage_meta (k VARCHAR(64) PRIMARY KEY, v VARCHAR(255))",
         "CREATE TABLE IF NOT EXISTS block_data (world VARCHAR(255), x INT, y INT, z INT, sf_id VARCHAR(255), data CLOB, PRIMARY KEY(world,x,y,z))",
         "CREATE TABLE IF NOT EXISTS chunk_data (world VARCHAR(255), cx INT, cz INT, data CLOB, PRIMARY KEY(world,cx,cz))",
         "CREATE TABLE IF NOT EXISTS block_inventory (world VARCHAR(255), x INT, y INT, z INT, inv CLOB, PRIMARY KEY(world,x,y,z))",
         "CREATE TABLE IF NOT EXISTS universal_inventory (id VARCHAR(255) PRIMARY KEY, inv CLOB)",
-        "CREATE INDEX IF NOT EXISTS idx_block_data_world ON block_data(world)",
-        "CREATE INDEX IF NOT EXISTS idx_block_inventory_world ON block_inventory(world)",
-        "CREATE INDEX IF NOT EXISTS idx_chunk_data_world ON chunk_data(world)"
+        // A database made by 5.3.3 has them; this may go six months after the first full release that ships it
+        "DROP INDEX IF EXISTS idx_block_data_world",
+        "DROP INDEX IF EXISTS idx_block_inventory_world",
+        "DROP INDEX IF EXISTS idx_chunk_data_world"
     };
 
     private static final String[] PLAYER_DDL = {

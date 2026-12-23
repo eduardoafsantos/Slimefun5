@@ -5,6 +5,7 @@ import io.github.thebusybiscuit.slimefun5.utils.compatibility.WorldCompat;
 import io.github.thebusybiscuit.slimefun5.utils.compatibility.BlockDataCompat;
 import io.github.thebusybiscuit.slimefun5.utils.compatibility.ParticleCompat;
 
+import java.util.Collection;
 import java.util.UUID;
 import java.util.logging.Level;
 
@@ -33,7 +34,9 @@ import io.github.thebusybiscuit.slimefun5.utils.compatibility.InventoryCompat;
 import io.github.bakedlibs.dough.protection.Interaction;
 import io.github.bakedlibs.dough.scheduling.TaskQueue;
 import io.github.thebusybiscuit.slimefun5.core.services.sounds.SoundEffect;
+import io.github.thebusybiscuit.slimefun5.api.items.ItemSpawnReason;
 import io.github.thebusybiscuit.slimefun5.implementation.Slimefun;
+import io.github.thebusybiscuit.slimefun5.utils.SlimefunUtils;
 import io.github.thebusybiscuit.slimefun5.integrations.Protections;
 import io.github.thebusybiscuit.slimefun5.utils.compatibility.VersionedParticle;
 import io.papermc.lib.PaperLib;
@@ -280,7 +283,10 @@ class MiningTask implements Runnable {
                     Chest chestState = (Chest) state;                    Inventory inv = chestState.getBlockInventory();
 
                     if (InventoryFit.fits(inv, item)) {
-                        inv.addItem(item);
+                        if (!addOrDrop(inv, item)) {
+                            stop(MinerStoppingReason.CHEST_FULL);
+                        }
+
                         return true;
                     } else {
                         stop(MinerStoppingReason.CHEST_FULL);
@@ -328,7 +334,7 @@ class MiningTask implements Runnable {
                     InventoryCompat.consumeSlot(inv, i, 1, false);
 
                     if (miner instanceof AdvancedIndustrialMiner) {
-                        inv.addItem(new ItemStack(Material.BUCKET));
+                        addOrDrop(inv, new ItemStack(Material.BUCKET));
                     }
 
                     return fuelType.getTicks();
@@ -337,6 +343,17 @@ class MiningTask implements Runnable {
         }
 
         return 0;
+    }
+
+    /** Whether the inventory took the whole item, the rest of which is on the ground otherwise. */
+    private boolean addOrDrop(Inventory inv, ItemStack item) {
+        Collection<ItemStack> refused = InventoryCompat.addItem(inv, item).values();
+
+        for (ItemStack rest : refused) {
+            SlimefunUtils.spawnItem(chest.getLocation(), rest, ItemSpawnReason.MULTIBLOCK_MACHINE_OVERFLOW, true);
+        }
+
+        return refused.isEmpty();
     }
 
     private void setPistonState(@Nonnull Block block, boolean extended) {

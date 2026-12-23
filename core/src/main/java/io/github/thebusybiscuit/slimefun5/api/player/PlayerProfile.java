@@ -64,7 +64,7 @@ public class PlayerProfile {
 
     private final Config configFile;
 
-    private boolean dirty = false;
+    private volatile boolean dirty = false;
     private boolean markedForDeletion = false;
 
     private final GuideHistory guideHistory = new GuideHistory(this);
@@ -137,14 +137,37 @@ public class PlayerProfile {
      *
      * @implNote A sandbox player's profile lives only in memory, see {@link Sandbox}.
      */
-    public void save() {
+    public synchronized void save() {
         if (Sandbox.isSandboxPlayer(this.ownerId)) {
             dirty = false;
             return;
         }
 
-        Slimefun.getPlayerStorage().savePlayerData(this.ownerId, this.data);
+        // Cleared first, so a change made while the save runs is not taken for saved.
         dirty = false;
+
+        try {
+            Slimefun.getPlayerStorage().savePlayerData(this.ownerId, this.data);
+        } catch (RuntimeException x) {
+            dirty = true;
+            Slimefun.logger().log(Level.SEVERE, x, () -> "Could not save the data of Player \"" + ownerId + "\", it is tried again with the next save");
+        }
+    }
+
+    /**
+     * Saves the profile if it changed since it was last saved.
+     *
+     * @implNote Waits for a save that is running and only then asks, since that one may still fail.
+     *
+     * @return Whether there was something to save
+     */
+    public synchronized boolean saveChanges() {
+        if (!dirty) {
+            return false;
+        }
+
+        save();
+        return true;
     }
 
     /**
@@ -282,9 +305,11 @@ public class PlayerProfile {
         int nextId = 0;
 
         for (int existingId : this.data.getBackpacks().keySet()) {
-            if (existingId >= nextId) {
-                nextId = existingId + 1;
-            }
+            nextId = Math.max(nextId, existingId + 1);
+        }
+
+        for (int existingId : this.data.getUnreadableBackpacks().keySet()) {
+            nextId = Math.max(nextId, existingId + 1);
         }
 
         return nextId;
@@ -378,6 +403,17 @@ public class PlayerProfile {
         return guideHistory;
     }
 
+    /** The stored data, or {@code null} when it cannot be loaded now, after which the profile may be requested again. */
+    private static @Nullable PlayerData loadData(@Nonnull UUID uuid) {
+        try {
+            return Slimefun.getPlayerStorage().loadPlayerData(uuid);
+        } catch (RuntimeException x) {
+            loading.remove(uuid);
+            Slimefun.logger().log(Level.SEVERE, x, () -> "Could not load the data of Player \"" + uuid + '"');
+            return null;
+        }
+    }
+
     public static boolean fromUUID(@Nonnull UUID uuid, @Nonnull Consumer<PlayerProfile> callback) {
         return get(Bukkit.getOfflinePlayer(uuid), callback);
     }
@@ -422,7 +458,11 @@ public class PlayerProfile {
 
         loading.put(uuid, true);
         Slimefun.getThreadService().newThread(Slimefun.instance(), "PlayerProfile#get(" + uuid + ")", () -> {
-            PlayerData data = Slimefun.getPlayerStorage().loadPlayerData(p.getUniqueId());
+            PlayerData data = loadData(uuid);
+
+            if (data == null) {
+                return;
+            }
 
             AsyncProfileLoadEvent event = new AsyncProfileLoadEvent(new PlayerProfile(p, data));
             Bukkit.getPluginManager().callEvent(event);
@@ -468,7 +508,11 @@ public class PlayerProfile {
             loading.put(uuid, true);
             // Should probably prevent multiple requests for the same profile in the future
             Slimefun.getThreadService().newThread(Slimefun.instance(), "PlayerProfile#request(" + uuid + ")", () -> {
-                PlayerData data = Slimefun.getPlayerStorage().loadPlayerData(uuid);
+                PlayerData data = loadData(uuid);
+
+                if (data == null) {
+                    return;
+                }
 
                 PlayerProfile pp = new PlayerProfile(p, data);
                 Slimefun.getRegistry().getPlayerProfiles().put(uuid, pp);

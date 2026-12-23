@@ -33,6 +33,8 @@ import io.github.thebusybiscuit.slimefun5.utils.compatibility.MaterialCompat;
 
 public class OilPump extends AContainer implements RecipeDisplayItem {
 
+    private static final int PUMPING_SECONDS = 26;
+
     private final GEOResource oil;
 
     private final ItemStack emptyBucket = new ItemStack(Material.BUCKET);
@@ -77,6 +79,11 @@ public class OilPump extends AContainer implements RecipeDisplayItem {
     }
 
     @Override
+    protected void registerDefaultRecipes() {
+        registerRecipe(PUMPING_SECONDS, emptyBucket, SlimefunItems.OIL_BUCKET.item());
+    }
+
+    @Override
     public List<ItemStack> getDisplayRecipes() {
         return Arrays.asList(emptyBucket, SlimefunItems.OIL_BUCKET.item());
     }
@@ -101,7 +108,7 @@ public class OilPump extends AContainer implements RecipeDisplayItem {
                     OptionalInt supplies = Slimefun.getGPSNetwork().getResourceManager().getSupplies(oil, b.getWorld(), b.getX() >> 4, b.getZ() >> 4);
 
                     if (supplies.isPresent() && supplies.getAsInt() > 0) {
-                        MachineRecipe recipe = new MachineRecipe(26, new ItemStack[] { emptyBucket }, new ItemStack[] { SlimefunItems.OIL_BUCKET.item() });
+                        MachineRecipe recipe = new MachineRecipe(PUMPING_SECONDS, new ItemStack[] { emptyBucket }, new ItemStack[] { SlimefunItems.OIL_BUCKET.item() });
 
                         inv.consumeItem(slot);
                         Slimefun.getGPSNetwork().getResourceManager().setSupplies(oil, b.getWorld(), b.getX() >> 4, b.getZ() >> 4, supplies.getAsInt() - 1);
@@ -111,9 +118,13 @@ public class OilPump extends AContainer implements RecipeDisplayItem {
                          * Move the empty bucket to the output slot to prevent this
                          * from immediately starting all over again (to prevent lag)
                          */
-                        ItemStack item = inv.getItemInSlot(slot).clone();
-                        inv.replaceExistingItem(slot, null);
-                        inv.pushItem(item, getOutputSlots());
+                        ItemStack buckets = inv.getItemInSlot(slot);
+                        ItemStack rest = inv.pushItem(buckets.clone(), getOutputSlots());
+
+                        if (rest == null || rest.getAmount() < buckets.getAmount()) {
+                            inv.replaceExistingItem(slot, rest);
+                        }
+
                         return null;
                     }
                 }

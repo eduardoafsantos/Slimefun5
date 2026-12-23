@@ -1,7 +1,5 @@
 package io.github.thebusybiscuit.slimefun5.implementation.items.multiblocks;
 
-import java.util.List;
-
 import javax.annotation.ParametersAreNonnullByDefault;
 
 import org.bukkit.Bukkit;
@@ -45,20 +43,18 @@ public class EnhancedCraftingTable extends AbstractCraftingTable {
             Slimefun.getMultiBlockOwnership().setOwnerIfAbsent(possibleDispenser.getLocation(), p.getUniqueId());
 
             Dispenser dispenser = (Dispenser) state;            Inventory inv = dispenser.getInventory();
-            List<ItemStack[]> inputs = RecipeType.getRecipeInputList(this);
+            ItemStack[] input = findRecipe(inv);
 
-            for (ItemStack[] input : inputs) {
-                if (isCraftable(inv, input)) {
-                    ItemStack output = RecipeType.getRecipeOutputList(this, input).clone();
-                    MultiBlockCraftEvent event = new MultiBlockCraftEvent(p, this, input, output);
+            if (input != null) {
+                ItemStack output = RecipeType.getRecipeOutputList(this, input).clone();
+                MultiBlockCraftEvent event = new MultiBlockCraftEvent(p, this, input, output);
 
-                    Bukkit.getPluginManager().callEvent(event);
-                    if (!event.isCancelled() && SlimefunUtils.canPlayerUseItem(p, output, true)) {
-                        craft(inv, possibleDispenser, p, b, event.getOutput(), input);
-                    }
-
-                    return;
+                Bukkit.getPluginManager().callEvent(event);
+                if (!event.isCancelled() && SlimefunUtils.canPlayerUseItem(p, output, true)) {
+                    craft(inv, possibleDispenser, p, b, event.getOutput(), input);
                 }
+
+                return;
             }
 
             if (InventoryCompat.isEmpty(inv)) {
@@ -72,7 +68,7 @@ public class EnhancedCraftingTable extends AbstractCraftingTable {
     }
 
     private void craft(Inventory inv, Block dispenser, Player p, Block b, ItemStack output, ItemStack[] recipe) {
-        Inventory fakeInv = createVirtualInventory(inv);
+        Inventory fakeInv = createVirtualInventory(inv, recipe);
         Inventory outputInv = findOutputInventory(output, dispenser, inv, fakeInv);
 
         if (outputInv != null) {
@@ -88,7 +84,9 @@ public class EnhancedCraftingTable extends AbstractCraftingTable {
             if (io.github.thebusybiscuit.slimefun5.core.guide.options.SlimefunGuideSettings.hasManualCraftSound(p)) {
                 SoundEffect.ENHANCED_CRAFTING_TABLE_CRAFT_SOUND.playAt(b);
             }
-            outputInv.addItem(output);
+            for (ItemStack rest : InventoryCompat.addItem(outputInv, output).values()) {
+                ejectOutput(dispenser, rest);
+            }
 
         } else {
             // Output has nowhere to go (dispenser full): craft anyway and eject it out of the dispenser,
@@ -102,11 +100,11 @@ public class EnhancedCraftingTable extends AbstractCraftingTable {
     }
 
     @Override
-    protected boolean isCraftable(Inventory inv, ItemStack[] recipe) {
+    protected boolean isCraftable(Inventory inv, ItemStack[] recipe, boolean withStandIns) {
         for (int j = 0; j < inv.getContents().length; j++) {
             ItemStack slot = ignoreLock(inv.getContents()[j]);
 
-            if (!SlimefunUtils.isItemSimilar(slot, recipe[j], true, true, false) && !sameWoodMatch(slot, recipe[j])) {
+            if (!isExactly(slot, recipe[j], false) && !(withStandIns && standsInFor(slot, recipe[j]))) {
                 if (SlimefunItem.getByItem(recipe[j]) instanceof SlimefunBackpack) {
                     if (!SlimefunUtils.isItemSimilar(slot, recipe[j], false, true, false)) {
                         return false;

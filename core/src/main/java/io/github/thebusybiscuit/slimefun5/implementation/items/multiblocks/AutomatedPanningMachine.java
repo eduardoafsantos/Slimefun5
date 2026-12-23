@@ -99,10 +99,10 @@ public class AutomatedPanningMachine extends MultiBlockMachine {
         queue.thenRepeatEvery(20, 5, () -> b.getWorld().playEffect(b.getRelative(BlockFace.DOWN).getLocation(), Effect.STEP_SOUND, material));
         queue.thenRun(20, () -> {
             if (finalOutput.getType() != Material.AIR) {
-                Optional<Inventory> outputChest = OutputChest.findOutputChestFor(b.getRelative(BlockFace.DOWN), output);
+                Optional<Inventory> outputChest = OutputChest.findOutputChestFor(b.getRelative(BlockFace.DOWN), finalOutput);
 
                 if (outputChest.isPresent()) {
-                    outputChest.get().addItem(finalOutput.clone());
+                    deposit(finalOutput.clone(), outputChest.get(), b);
                 } else {
                     b.getWorld().dropItemNaturally(b.getLocation(), finalOutput.clone());
                 }

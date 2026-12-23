@@ -1,18 +1,24 @@
 package io.github.thebusybiscuit.slimefun5.storage.backend.jdbc;
 
-import java.io.File;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
 import java.util.logging.Level;
+import java.util.stream.Collectors;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -20,13 +26,16 @@ import javax.annotation.Nullable;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.configuration.InvalidConfigurationException;
-import org.bukkit.configuration.file.YamlConfiguration;
 
 import com.google.common.annotations.Beta;
+import com.google.common.collect.Lists;
+import com.google.common.primitives.Ints;
 
 import io.github.bakedlibs.dough.common.CommonPatterns;
 import io.github.thebusybiscuit.slimefun5.implementation.Slimefun;
 import io.github.thebusybiscuit.slimefun5.storage.backend.BlockStorageBackend;
+import io.github.thebusybiscuit.slimefun5.storage.backend.StoredMenu;
+import io.github.thebusybiscuit.slimefun5.storage.backend.WriteOutage;
 
 import me.mrCookieSlime.CSCoreLibPlugin.Configuration.Config;
 import me.mrCookieSlime.Slimefun.api.BlockInfoConfig;
@@ -49,16 +58,16 @@ import me.mrCookieSlime.Slimefun.api.inventory.UniversalBlockMenu;
 @Beta
 public class JdbcBackend implements BlockStorageBackend {
 
-    /**
-     * Never read/written to - Config only touches the filesystem in save(), which we never call.
-     * The in-memory YamlConfiguration passed alongside it is the actual data holder.
-     */
-    private static final File DUMMY_MENU_FILE = new File("");
+    private static final int ROWS_PER_COMMIT = 500;
+    private static final int NAMED_REFUSALS = 10;
+    private static final String DATABASE = "the database";
 
     /** Single embedded connection; all access must go through {@code lock} to keep it thread-safe. */
     private final ConnectionProvider provider;
     private final Object lock = new Object();
     private final SqlDialect dialect;
+    private final WriteOutage outage = new WriteOutage();
+    private final Set<String> reportedRefusals = ConcurrentHashMap.newKeySet();
 
     public JdbcBackend(@Nonnull String jdbcUrl) {
         this(new H2Dialect(), new EmbeddedH2Provider(jdbcUrl));
@@ -111,37 +120,6 @@ public class JdbcBackend implements BlockStorageBackend {
     @Nonnull
     Object lock() {
         return lock;
-    }
-
-    /**
-     * Serializes a {@link DirtyChestMenu} (i.e. {@link BlockMenu} or {@link UniversalBlockMenu}) into the
-     * exact same YAML a {@code .sfi} file holds, by mirroring {@code BlockMenu.save}/{@code UniversalBlockMenu.save}'s
-     * write loop against an in-memory {@link YamlConfiguration} instead of a file-backed one.
-     */
-    @Nonnull
-    private String menuToYaml(@Nonnull DirtyChestMenu menu) {
-        YamlConfiguration yaml = new YamlConfiguration();
-        io.github.bakedlibs.dough.config.Config cfg = new io.github.bakedlibs.dough.config.Config(DUMMY_MENU_FILE, yaml);
-
-        cfg.setValue("preset", menu.getPreset().getID());
-
-        for (int slot : menu.getPreset().getInventorySlots()) {
-            cfg.setValue(String.valueOf(slot), menu.getItemInSlot(slot));
-        }
-
-        return yaml.saveToString();
-    }
-
-    /**
-     * Inverse of {@link #menuToYaml(DirtyChestMenu)}: parses a {@code .sfi}-formatted CLOB back into a
-     * dough {@link io.github.bakedlibs.dough.config.Config} that can be fed verbatim into the existing
-     * {@code BlockMenu}/{@code UniversalBlockMenu} constructors.
-     */
-    @Nonnull
-    private io.github.bakedlibs.dough.config.Config yamlToConfig(@Nonnull String clob) throws InvalidConfigurationException {
-        YamlConfiguration yaml = new YamlConfiguration();
-        yaml.loadFromString(clob);
-        return new io.github.bakedlibs.dough.config.Config(DUMMY_MENU_FILE, yaml);
     }
 
     @Override
@@ -228,15 +206,15 @@ public class JdbcBackend implements BlockStorageBackend {
                             Location location = new Location(world, rs.getInt("x"), rs.getInt("y"), rs.getInt("z"));
 
                             try {
-                                io.github.bakedlibs.dough.config.Config cfg = yamlToConfig(rs.getString("inv"));
-                                BlockMenuPreset preset = BlockMenuPreset.getPreset(cfg.getString("preset"));
+                                StoredMenu stored = StoredMenu.parse(rs.getString("inv"));
+                                BlockMenuPreset preset = BlockMenuPreset.getPreset(stored.getPreset());
 
                                 if (preset == null) {
                                     preset = BlockMenuPreset.getPreset(BlockStorage.checkID(location));
                                 }
 
                                 if (preset != null) {
-                                    result.put(location, new BlockMenu(preset, location, cfg));
+                                    result.put(location, stored.toBlockMenu(preset, location));
                                 }
                             } catch (InvalidConfigurationException e) {
                                 Slimefun.logger().log(Level.SEVERE, e, () -> "Could not parse Block Inventory at " + location);
@@ -268,11 +246,11 @@ public class JdbcBackend implements BlockStorageBackend {
                         String id = rs.getString("id");
 
                         try {
-                            io.github.bakedlibs.dough.config.Config cfg = yamlToConfig(rs.getString("inv"));
-                            BlockMenuPreset preset = BlockMenuPreset.getPreset(cfg.getString("preset"));
+                            StoredMenu stored = StoredMenu.parse(rs.getString("inv"));
+                            BlockMenuPreset preset = BlockMenuPreset.getPreset(stored.getPreset());
 
                             if (preset != null) {
-                                result.put(preset.getID(), new UniversalBlockMenu(preset, cfg));
+                                result.put(preset.getID(), stored.toUniversalMenu(preset));
                             }
                         } catch (InvalidConfigurationException e) {
                             Slimefun.logger().log(Level.SEVERE, e, () -> "Could not parse universal Inventory \"" + id + '"');
@@ -303,7 +281,7 @@ public class JdbcBackend implements BlockStorageBackend {
 
                     try (ResultSet rs = st.executeQuery()) {
                         if (rs.next()) {
-                            return new BlockMenu(preset, l, yamlToConfig(rs.getString("inv")));
+                            return StoredMenu.parse(rs.getString("inv")).toBlockMenu(preset, l);
                         }
                     }
                 }
@@ -316,12 +294,9 @@ public class JdbcBackend implements BlockStorageBackend {
     }
 
     @Override
-    public void flushBlocks(@Nonnull World world, @Nonnull Map<String, Config> blocksCache) {
-        try {
-            flushBlocksOrThrow(world, blocksCache);
-        } catch (SQLException | NumberFormatException e) {
-            Slimefun.logger().log(Level.SEVERE, e, () -> "Could not flush block data to the database for world \"" + world.getName() + '"');
-        }
+    @Nonnull
+    public Collection<String> flushBlocks(@Nonnull World world, @Nonnull Map<String, Config> blocksCache) {
+        return write(() -> flushBlocksOrThrow(world, blocksCache)) ? Collections.emptySet() : blocksCache.keySet();
     }
 
     /**
@@ -332,309 +307,215 @@ public class JdbcBackend implements BlockStorageBackend {
     public void flushBlocksOrThrow(@Nonnull World world, @Nonnull Map<String, Config> blocksCache) throws SQLException {
         // Upsert-only: deletions are no longer inferred from the (delta-only) Config here, they
         // come exclusively via deleteBlocks(). An empty Config means nothing to do.
-        synchronized (lock) {
-            Connection connection = provider.conn();
-            boolean committed = false;
+        List<Object[]> rows = new ArrayList<>();
 
-            try {
-                connection.setAutoCommit(false);
+        blocksCache.forEach((id, blocks) -> {
+            for (String key : blocks.getKeys()) {
+                Integer[] position = positionOf(key, 1);
 
-                try (PreparedStatement upsert = connection.prepareStatement(dialect.upsertBlocks())) {
-
-                    for (Map.Entry<String, Config> entry : blocksCache.entrySet()) {
-                        String sfId = entry.getKey();
-                        Config cfg = entry.getValue();
-
-                        for (String locationKey : cfg.getKeys()) {
-                            String[] parts = CommonPatterns.SEMICOLON.split(locationKey);
-
-                            if (parts.length != 4) {
-                                continue;
-                            }
-
-                            String json = cfg.getString(locationKey);
-
-                            if (json == null) {
-                                // Setting a value to null removes the key from the underlying
-                                // Config entirely, so this should not be reachable in practice.
-                                // Skip defensively rather than upsert a null payload.
-                                continue;
-                            }
-
-                            upsert.setString(1, world.getName());
-                            upsert.setInt(2, Integer.parseInt(parts[1]));
-                            upsert.setInt(3, Integer.parseInt(parts[2]));
-                            upsert.setInt(4, Integer.parseInt(parts[3]));
-                            upsert.setString(5, sfId);
-                            upsert.setString(6, json);
-                            upsert.executeUpdate();
-                        }
-                    }
-                }
-
-                connection.commit();
-                committed = true;
-            } finally {
-                if (!committed) {
-                    try {
-                        connection.rollback();
-                    } catch (SQLException rollbackException) {
-                        Slimefun.logger().log(Level.SEVERE, rollbackException, () -> "Could not roll back the database block flush");
-                    }
-                }
-
-                try {
-                    connection.setAutoCommit(true);
-                } catch (SQLException e) {
-                    Slimefun.logger().log(Level.WARNING, e, () -> "Could not restore auto-commit on the database connection");
+                if (position != null) {
+                    rows.add(new Object[] { world.getName(), position[0], position[1], position[2], id, blocks.getString(key) });
                 }
             }
+        });
+
+        store("the block", dialect.upsertBlocks(), rows);
+    }
+
+    /** The numbers at the end of a key such as {@code world;x;y;z}, or {@code null} when it is none. */
+    @Nullable
+    private static Integer[] positionOf(String key, int firstNumber) {
+        String[] parts = CommonPatterns.SEMICOLON.split(key);
+
+        if (parts.length != 4) {
+            return null;
         }
+
+        Integer[] numbers = Arrays.stream(parts, firstNumber, parts.length).map(Ints::tryParse).toArray(Integer[]::new);
+        return Arrays.asList(numbers).contains(null) ? null : numbers;
     }
 
     @Override
-    public void deleteBlocks(@Nonnull World world, @Nonnull Collection<Location> locations) {
-        if (locations.isEmpty()) {
-            return;
-        }
-
-        synchronized (lock) {
-            try {
-                Connection connection = provider.conn();
-
-                try {
-                    connection.setAutoCommit(false);
-
-                    try (PreparedStatement delete = connection.prepareStatement(
-                            "DELETE FROM block_data WHERE world = ? AND x = ? AND y = ? AND z = ?")) {
-
-                        for (Location location : locations) {
-                            delete.setString(1, world.getName());
-                            delete.setInt(2, location.getBlockX());
-                            delete.setInt(3, location.getBlockY());
-                            delete.setInt(4, location.getBlockZ());
-                            delete.executeUpdate();
-                        }
-                    }
-
-                    connection.commit();
-                } catch (SQLException e) {
-                    try {
-                        connection.rollback();
-                    } catch (SQLException rollbackException) {
-                        Slimefun.logger().log(Level.SEVERE, rollbackException, () -> "Could not roll back the database block deletion");
-                    }
-
-                    Slimefun.logger().log(Level.SEVERE, e, () -> "Could not delete block data from the database for world \"" + world.getName() + '"');
-                } finally {
-                    try {
-                        connection.setAutoCommit(true);
-                    } catch (SQLException e) {
-                        Slimefun.logger().log(Level.WARNING, e, () -> "Could not restore auto-commit on the database connection");
-                    }
-                }
-            } catch (SQLException e) {
-                Slimefun.logger().log(Level.SEVERE, e, () -> "Could not delete block data from the database for world \"" + world.getName() + '"');
-            }
-        }
+    public boolean deleteBlocks(@Nonnull World world, @Nonnull Collection<Location> locations) {
+        List<Object[]> rows = locations.stream().map(JdbcBackend::keyOf).collect(Collectors.toList());
+        return write(() -> store("the deletion of", "DELETE FROM block_data WHERE world = ? AND x = ? AND y = ? AND z = ?", rows));
     }
 
     @Override
     public void flushInventories(@Nonnull Map<Location, BlockMenu> dirtyInventories) {
-        try {
-            flushInventoriesOrThrow(dirtyInventories);
-        } catch (SQLException e) {
-            Slimefun.logger().log(Level.SEVERE, e, () -> "Could not flush block inventories to the database");
-        }
+        write(() -> flushInventoriesOrThrow(dirtyInventories));
     }
 
     /**
      * Same as {@link #flushInventories(Map)}, but propagates a failed write instead of swallowing it.
      */
     public void flushInventoriesOrThrow(@Nonnull Map<Location, BlockMenu> dirtyInventories) throws SQLException {
-        // The map passed in is the full inventories snapshot, not just the dirty ones - guard
-        // per-menu with isDirty() to match legacy's write-avoidance (BlockMenu.save() no-ops when
-        // !isDirty()). Menus that were never opened/modified are skipped entirely.
-        synchronized (lock) {
-            Connection connection = provider.conn();
-            boolean committed = false;
-
-            try {
-                connection.setAutoCommit(false);
-
-                List<BlockMenu> flushed = new ArrayList<>();
-
-                try (PreparedStatement upsert = connection.prepareStatement(dialect.upsertBlockInventory())) {
-
-                    for (Map.Entry<Location, BlockMenu> entry : dirtyInventories.entrySet()) {
-                        BlockMenu menu = entry.getValue();
-
-                        if (!menu.isDirty()) {
-                            continue;
-                        }
-
-                        Location location = entry.getKey();
-                        upsert.setString(1, location.getWorld().getName());
-                        upsert.setInt(2, location.getBlockX());
-                        upsert.setInt(3, location.getBlockY());
-                        upsert.setInt(4, location.getBlockZ());
-                        upsert.setString(5, menuToYaml(menu));
-                        upsert.executeUpdate();
-                        flushed.add(menu);
-                    }
-                }
-
-                connection.commit();
-                committed = true;
-
-                // Only after the write is committed: mark the menus clean so they aren't needlessly
-                // re-serialized every autosave. On a rollback below they stay dirty and retry next cycle.
-                for (BlockMenu menu : flushed) {
-                    menu.resetDirty();
-                }
-            } finally {
-                if (!committed) {
-                    try {
-                        connection.rollback();
-                    } catch (SQLException rollbackException) {
-                        Slimefun.logger().log(Level.SEVERE, rollbackException, () -> "Could not roll back the database inventory flush");
-                    }
-                }
-
-                try {
-                    connection.setAutoCommit(true);
-                } catch (SQLException e) {
-                    Slimefun.logger().log(Level.WARNING, e, () -> "Could not restore auto-commit on the database connection");
-                }
-            }
-        }
+        // The map passed in is the full inventories snapshot, not just the dirty ones
+        flushMenus("the menu at", dialect.upsertBlockInventory(), dirtyInventories, JdbcBackend::keyOf);
     }
 
-    @Override
-    public void flushUniversalInventories(@Nonnull Map<String, UniversalBlockMenu> universalInventories) {
+    private static Object[] keyOf(Location location) {
+        return new Object[] { location.getWorld().getName(), location.getBlockX(), location.getBlockY(), location.getBlockZ() };
+    }
+
+    /** A menu that is not written stays dirty, and so does one that changed while it was written. */
+    private <K, M extends DirtyChestMenu> void flushMenus(String kind, String sql, Map<K, M> menus, Function<K, Object[]> toKey) throws SQLException {
+        Map<Object[], Runnable> rows = new LinkedHashMap<>();
+
+        menus.forEach((key, menu) -> {
+            int changes = menu.getUnsavedChanges();
+
+            if (changes > 0) {
+                rows.put(append(toKey.apply(key), StoredMenu.toYaml(menu)), () -> menu.markSaved(changes));
+            }
+        });
+
+        store(kind, sql, new ArrayList<>(rows.keySet())).forEach(rows::remove);
+        rows.values().forEach(Runnable::run);
+    }
+
+    private static Object[] append(Object[] key, String value) {
+        Object[] row = Arrays.copyOf(key, key.length + 1);
+        row[key.length] = value;
+        return row;
+    }
+
+    /** Runs a write that is tried again later when it fails. */
+    private boolean write(Write write) {
         try {
-            flushUniversalInventoriesOrThrow(universalInventories);
-        } catch (SQLException e) {
-            Slimefun.logger().log(Level.SEVERE, e, () -> "Could not flush universal inventories to the database");
+            write.run();
+            return true;
+        } catch (SQLException x) {
+            outage.failed(DATABASE, x);
+            return false;
         }
     }
 
     /**
-     * Same as {@link #flushUniversalInventories(Map)}, but propagates a failed write instead of
-     * swallowing it.
+     * Commits every {@value #ROWS_PER_COMMIT} rows, so when it fails half way, some are written and may be once more.
+     *
+     * @return The rows the database refuses, each of which is named in the log once
      */
-    public void flushUniversalInventoriesOrThrow(@Nonnull Map<String, UniversalBlockMenu> universalInventories) throws SQLException {
+    @Nonnull
+    private Set<Object[]> store(String kind, String sql, List<Object[]> rows) throws SQLException {
+        Map<Object[], SQLException> refused = new LinkedHashMap<>();
+
+        if (rows.isEmpty()) {
+            return refused.keySet();
+        }
+
         synchronized (lock) {
             Connection connection = provider.conn();
-            boolean committed = false;
+            connection.setAutoCommit(false);
 
             try {
-                connection.setAutoCommit(false);
-
-                List<UniversalBlockMenu> flushed = new ArrayList<>();
-
-                try (PreparedStatement upsert = connection.prepareStatement(dialect.upsertUniversalInventory())) {
-
-                    for (Map.Entry<String, UniversalBlockMenu> entry : universalInventories.entrySet()) {
-                        UniversalBlockMenu menu = entry.getValue();
-
-                        if (!menu.isDirty()) {
-                            continue;
-                        }
-
-                        upsert.setString(1, entry.getKey());
-                        upsert.setString(2, menuToYaml(menu));
-                        upsert.executeUpdate();
-                        flushed.add(menu);
-                    }
+                for (List<Object[]> part : Lists.partition(rows, ROWS_PER_COMMIT)) {
+                    refused.putAll(RowWriter.write(connection, part, some -> executeBatch(connection, sql, some)));
+                    connection.commit();
                 }
-
-                connection.commit();
-                committed = true;
-
-                for (UniversalBlockMenu menu : flushed) {
-                    menu.resetDirty();
-                }
-            } finally {
-                if (!committed) {
-                    try {
-                        connection.rollback();
-                    } catch (SQLException rollbackException) {
-                        Slimefun.logger().log(Level.SEVERE, rollbackException, () -> "Could not roll back the database universal inventory flush");
-                    }
-                }
-
-                try {
-                    connection.setAutoCommit(true);
-                } catch (SQLException e) {
-                    Slimefun.logger().log(Level.WARNING, e, () -> "Could not restore auto-commit on the database connection");
-                }
+            } catch (SQLException x) {
+                undo(connection);
+                throw x;
             }
+
+            connection.setAutoCommit(true);
+        }
+
+        outage.worked(DATABASE);
+        reportRefused(kind, refused);
+        return refused.keySet();
+    }
+
+    private static void undo(Connection connection) {
+        try {
+            connection.rollback();
+            connection.setAutoCommit(true);
+        } catch (SQLException x) {
+            Slimefun.logger().log(Level.FINE, x, () -> "The connection is gone, and a new one starts without what it wrote");
         }
     }
 
-    @Override
-    public void flushChunks(@Nonnull Map<String, BlockInfoConfig> chunks) {
-        try {
-            flushChunksOrThrow(chunks);
-        } catch (SQLException | NumberFormatException e) {
-            Slimefun.logger().log(Level.SEVERE, e, () -> "Could not flush chunk data to the database");
+    private static void executeBatch(Connection connection, String sql, List<Object[]> rows) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            for (Object[] row : rows) {
+                for (int i = 0; i < row.length; i++) {
+                    if (row[i] instanceof String) {
+                        statement.setString(i + 1, (String) row[i]);
+                    } else {
+                        statement.setInt(i + 1, (Integer) row[i]);
+                    }
+                }
+
+                statement.addBatch();
+            }
+
+            statement.executeBatch();
         }
+    }
+
+    private void reportRefused(String kind, Map<Object[], SQLException> refused) {
+        List<String> unreported = new ArrayList<>();
+
+        refused.forEach((row, reason) -> {
+            String name = Arrays.stream(row, 0, row.length - 1).map(String::valueOf).collect(Collectors.joining(";"));
+
+            if (reportedRefusals.add(kind + ' ' + name)) {
+                unreported.add(name + " (" + reason.getMessage() + ')');
+            }
+        });
+
+        if (!unreported.isEmpty()) {
+            List<String> named = unreported.subList(0, Math.min(NAMED_REFUSALS, unreported.size()));
+            Slimefun.logger().log(Level.SEVERE, () -> "The database refuses to store " + kind + ' ' + String.join(", ", named) + ", " + unreported.size()
+                + " in all. Everything else is saved. A MySQL database with the charset utf8mb4 stores every character.");
+        }
+    }
+
+    private interface Write {
+
+        void run() throws SQLException;
+    }
+
+    /** Stores menus in the form the flat files hold them, without needing the machines they belong to. */
+    public void importInventoriesOrThrow(@Nonnull Map<Location, String> inventories) throws SQLException {
+        List<Object[]> rows = new ArrayList<>();
+        inventories.forEach((location, menu) -> rows.add(append(keyOf(location), menu)));
+        store("the menu at", dialect.upsertBlockInventory(), rows);
+    }
+
+    /** As {@link #importInventoriesOrThrow(Map)}, by the id of each universal menu. */
+    public void importUniversalInventoriesOrThrow(@Nonnull Map<String, String> inventories) throws SQLException {
+        List<Object[]> rows = new ArrayList<>();
+        inventories.forEach((id, menu) -> rows.add(new Object[] { id, menu }));
+        store("the universal menu", dialect.upsertUniversalInventory(), rows);
+    }
+
+    @Override
+    public void flushUniversalInventories(@Nonnull Map<String, UniversalBlockMenu> universalInventories) {
+        write(() -> flushMenus("the universal menu", dialect.upsertUniversalInventory(), universalInventories, id -> new Object[] { id }));
+    }
+
+    @Override
+    public boolean flushChunks(@Nonnull Map<String, BlockInfoConfig> chunks) {
+        return write(() -> flushChunksOrThrow(chunks));
     }
 
     /**
      * Same as {@link #flushChunks(Map)}, but propagates a failed write instead of swallowing it.
      */
     public void flushChunksOrThrow(@Nonnull Map<String, BlockInfoConfig> chunks) throws SQLException {
-        synchronized (lock) {
-            Connection connection = provider.conn();
-            boolean committed = false;
+        List<Object[]> rows = new ArrayList<>();
 
-            try {
-                connection.setAutoCommit(false);
+        chunks.forEach((key, data) -> {
+            Integer[] position = positionOf(key, 2);
 
-                try (PreparedStatement upsert = connection.prepareStatement(dialect.upsertChunks())) {
-
-                    for (Map.Entry<String, BlockInfoConfig> entry : chunks.entrySet()) {
-                        BlockInfoConfig biCfg = entry.getValue();
-
-                        if (biCfg.getKeys().isEmpty()) {
-                            // Saving empty chunk data is pointless, matches LegacyFileBackend.
-                            continue;
-                        }
-
-                        String[] parts = CommonPatterns.SEMICOLON.split(entry.getKey());
-
-                        if (parts.length != 4) {
-                            continue;
-                        }
-
-                        upsert.setString(1, parts[0]);
-                        upsert.setInt(2, Integer.parseInt(parts[2]));
-                        upsert.setInt(3, Integer.parseInt(parts[3]));
-                        upsert.setString(4, biCfg.toJSON());
-                        upsert.executeUpdate();
-                    }
-                }
-
-                connection.commit();
-                committed = true;
-            } finally {
-                if (!committed) {
-                    try {
-                        connection.rollback();
-                    } catch (SQLException rollbackException) {
-                        Slimefun.logger().log(Level.SEVERE, rollbackException, () -> "Could not roll back the database chunk flush");
-                    }
-                }
-
-                try {
-                    connection.setAutoCommit(true);
-                } catch (SQLException e) {
-                    Slimefun.logger().log(Level.WARNING, e, () -> "Could not restore auto-commit on the database connection");
-                }
+            // Saving empty chunk data is pointless, matches LegacyFileBackend.
+            if (position != null && !data.getKeys().isEmpty()) {
+                rows.add(new Object[] { CommonPatterns.SEMICOLON.split(key)[0], position[0], position[1], data.toJSON() });
             }
-        }
+        });
+
+        store("the chunk", dialect.upsertChunks(), rows);
     }
 
     /**
@@ -679,22 +560,7 @@ public class JdbcBackend implements BlockStorageBackend {
     }
 
     @Override
-    public void deleteInventory(@Nonnull Location l) {
-        synchronized (lock) {
-            try {
-                Connection connection = provider.conn();
-
-                try (PreparedStatement delete = connection.prepareStatement(
-                        "DELETE FROM block_inventory WHERE world = ? AND x = ? AND y = ? AND z = ?")) {
-                    delete.setString(1, l.getWorld().getName());
-                    delete.setInt(2, l.getBlockX());
-                    delete.setInt(3, l.getBlockY());
-                    delete.setInt(4, l.getBlockZ());
-                    delete.executeUpdate();
-                }
-            } catch (SQLException e) {
-                Slimefun.logger().log(Level.SEVERE, e, () -> "Could not delete Block Inventory at " + l);
-            }
-        }
+    public boolean deleteInventory(@Nonnull Location l) {
+        return write(() -> store("the deletion of the menu at", "DELETE FROM block_inventory WHERE world = ? AND x = ? AND y = ? AND z = ?", Collections.singletonList(keyOf(l))));
     }
 }

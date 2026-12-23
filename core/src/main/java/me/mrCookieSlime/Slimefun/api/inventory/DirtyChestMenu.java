@@ -1,7 +1,9 @@
 package me.mrCookieSlime.Slimefun.api.inventory;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
+import java.util.Map;
 import java.util.Set;
 
 import javax.annotation.Nonnull;
@@ -27,6 +29,7 @@ public class DirtyChestMenu extends ChestMenu {
 
     protected final BlockMenuPreset preset;
     protected int changes = 1;
+    private final Map<Integer, Object> unreadableItems = new HashMap<>();
 
     public DirtyChestMenu(@Nonnull BlockMenuPreset preset) {
         super(preset.getTitle());
@@ -44,7 +47,7 @@ public class DirtyChestMenu extends ChestMenu {
         return inv != null && !inv.getViewers().isEmpty();
     }
 
-    public void markDirty() {
+    public synchronized void markDirty() {
         changes++;
     }
 
@@ -62,8 +65,24 @@ public class DirtyChestMenu extends ChestMenu {
         changes = 0;
     }
 
+    /**
+     * Marks as saved what had changed when the menu was written.
+     *
+     * @param written
+     *            The {@link #getUnsavedChanges()} before the write, since the menu may have changed during it
+     */
+    public synchronized void markSaved(int written) {
+        changes = Math.max(0, changes - written);
+    }
+
     public int getUnsavedChanges() {
         return changes;
+    }
+
+    /** The stored form of the items this server cannot read, by the slot each was in. They are saved with the menu. */
+    @Nonnull
+    public Map<Integer, Object> getUnreadableItems() {
+        return unreadableItems;
     }
 
     @Nonnull
@@ -195,10 +214,19 @@ public class DirtyChestMenu extends ChestMenu {
         consumeItem(slot, amount, false);
     }
 
-    /** Through {@link InventoryCompat#consumeSlot}: a menu is a real server inventory, so its stacks are live mirrors. */
+    /** Through {@link InventoryCompat#takeFromSlot}: a menu is a real server inventory, so its stacks are live mirrors. */
     public void consumeItem(int slot, int amount, boolean replaceConsumables) {
-        InventoryCompat.consumeSlot(toInventory(), slot, amount, replaceConsumables);
+        ItemStack containers = InventoryCompat.takeFromSlot(toInventory(), slot, amount, replaceConsumables);
         markDirty();
+
+        if (containers != null) {
+            handOut(containers);
+        }
+    }
+
+    /** Hands out the emptied containers that a slot still in use cannot hold. */
+    protected void handOut(@Nonnull ItemStack containers) {
+        InventoryCompat.addItem(toInventory(), containers);
     }
 
     @Override

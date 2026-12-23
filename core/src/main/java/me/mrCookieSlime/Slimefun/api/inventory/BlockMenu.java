@@ -16,6 +16,7 @@ import org.bukkit.inventory.ItemStack;
 import io.github.bakedlibs.dough.config.Config;
 import io.github.thebusybiscuit.slimefun5.core.services.localization.PacketTranslationService;
 import io.github.thebusybiscuit.slimefun5.implementation.Slimefun;
+import io.github.thebusybiscuit.slimefun5.storage.backend.StoredMenu;
 import io.github.thebusybiscuit.slimefun5.utils.compatibility.ReflectionCompat;
 
 import me.mrCookieSlime.Slimefun.api.BlockStorage;
@@ -65,16 +66,12 @@ public class BlockMenu extends DirtyChestMenu {
         this.getContents();
 
         File file = new File("data-storage/Slimefun/stored-inventories/" + serializeLocation(l) + ".sfi");
-        Config cfg = new Config(file);
-        cfg.setValue("preset", preset.getID());
 
-        for (int slot : preset.getInventorySlots()) {
-            cfg.setValue(String.valueOf(slot), getItemInSlot(slot));
+        int written = getUnsavedChanges();
+
+        if (StoredMenu.save(this, file)) {
+            markSaved(written);
         }
-
-        cfg.save();
-
-        changes = 0;
     }
 
     /**
@@ -86,7 +83,7 @@ public class BlockMenu extends DirtyChestMenu {
      *           the next flush persists it there.
      */
     public void move(Location l) {
-        Slimefun.getBlockStorageBackend().deleteInventory(this.location);
+        BlockStorage.deleteStoredInventory(this.location);
         this.location = l;
         this.preset.newInstance(this, l);
         this.markDirty();
@@ -170,6 +167,11 @@ public class BlockMenu extends DirtyChestMenu {
 
     public Location getLocation() {
         return location;
+    }
+
+    @Override
+    protected void handOut(@Nonnull ItemStack containers) {
+        Slimefun.runSync(() -> location.getWorld().dropItemNaturally(location, containers));
     }
 
     /**

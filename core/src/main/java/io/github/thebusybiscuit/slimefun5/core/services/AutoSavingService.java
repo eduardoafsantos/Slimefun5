@@ -58,17 +58,16 @@ public class AutoSavingService {
         while (iterator.hasNext()) {
             PlayerProfile profile = iterator.next();
 
-            if (profile.isDirty()) {
+            if (profile.saveChanges()) {
                 players++;
-                profile.save();
 
                 Debug.log(TestCase.PLAYER_PROFILE_DATA, "Saved data for {} ({})",
                     profile.getPlayer() != null ? profile.getPlayer().getName() : "Unknown", profile.getUUID()
                 );
             }
 
-            // Safe to evict now: the profile was already saved above, so this cannot cause a data-sync issue.
-            if (profile.isMarkedForDeletion() && profile.getPlayer() == null) {
+            // Safe to evict only once saved, or what a save left behind would be gone.
+            if (!profile.isDirty() && !profile.getPlayerData().isIncomplete() && profile.isMarkedForDeletion() && profile.getPlayer() == null) {
                 iterator.remove();
 
                 Debug.log(TestCase.PLAYER_PROFILE_DATA, "Removed data from memory for {}",

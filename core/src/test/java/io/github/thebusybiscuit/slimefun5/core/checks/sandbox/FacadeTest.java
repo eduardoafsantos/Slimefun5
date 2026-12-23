@@ -251,4 +251,48 @@ class FacadeTest {
         Assertions.assertSame(world.blockAt(1, 2, 3), world.world().getBlockAt(1, 2, 3));
         Assertions.assertTrue(gaps.recorded().isEmpty(), () -> "gaps: " + gaps.recorded());
     }
+
+    @Test
+    void blockStateAnswersItsMaterialData() {
+        CheckGap gaps = new CheckGap();
+        SandboxWorld world = SandboxWorld.create("sandbox_material_data", gaps);
+        org.bukkit.block.Block dispenser = world.blockAt(4, 5, 6);
+        dispenser.setType(org.bukkit.Material.DISPENSER);
+
+        org.bukkit.material.MaterialData data = dispenser.getState().getData();
+
+        Assertions.assertEquals(org.bukkit.Material.DISPENSER, data.getItemType());
+        Assertions.assertTrue(gaps.recorded().isEmpty(), () -> "gaps: " + gaps.recorded());
+    }
+
+    @Test
+    void furnaceStateAnswersItsFurnaceInventory() {
+        CheckGap gaps = new CheckGap();
+        SandboxWorld world = SandboxWorld.create("sandbox_furnace", gaps);
+        org.bukkit.block.Block block = world.blockAt(7, 8, 9);
+        block.setType(org.bukkit.Material.FURNACE);
+
+        org.bukkit.inventory.FurnaceInventory inventory = ((org.bukkit.block.Furnace) block.getState()).getInventory();
+        inventory.setResult(new org.bukkit.inventory.ItemStack(org.bukkit.Material.BREAD, 2));
+
+        Assertions.assertEquals(2, inventory.getResult().getAmount());
+        Assertions.assertNull(inventory.getSmelting());
+        Assertions.assertEquals(org.bukkit.Material.BREAD, ((org.bukkit.block.Furnace) block.getState()).getInventory().getItem(2).getType());
+        Assertions.assertTrue(inventory.getHolder() instanceof org.bukkit.block.Furnace);
+        Assertions.assertTrue(gaps.recorded().isEmpty(), () -> "gaps: " + gaps.recorded());
+    }
+
+    @Test
+    void playerFacadeKeepsComponentMessages() {
+        CheckGap gaps = new CheckGap();
+        SandboxWorld world = SandboxWorld.create("sandbox_components", gaps);
+        SandboxPlayer sandboxPlayer = world.join("advancer", "en_us");
+
+        sandboxPlayer.player().spigot().sendMessage(new net.md_5.bungee.api.chat.TextComponent("unlocked"));
+        sandboxPlayer.player().spigot().sendMessage(net.md_5.bungee.api.ChatMessageType.CHAT, new net.md_5.bungee.api.chat.TextComponent("again"));
+
+        Assertions.assertEquals(java.util.Arrays.asList("unlocked", "again"),
+            sandboxPlayer.messages().stream().map(org.bukkit.ChatColor::stripColor).collect(java.util.stream.Collectors.toList()));
+        Assertions.assertTrue(gaps.recorded().isEmpty(), () -> "gaps: " + gaps.recorded());
+    }
 }

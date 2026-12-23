@@ -18,13 +18,11 @@ import org.bukkit.block.BlockState;
 import org.bukkit.block.Dispenser;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.ItemFactory;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.util.Vector;
 
-import io.github.bakedlibs.dough.common.ChatColors;
 import io.github.bakedlibs.dough.common.CommonPatterns;
-import io.github.bakedlibs.dough.items.ItemUtils;
 import io.github.thebusybiscuit.slimefun5.api.items.ItemGroup;
 import io.github.thebusybiscuit.slimefun5.api.items.SlimefunItem;
 import io.github.thebusybiscuit.slimefun5.api.items.SlimefunItemStack;
@@ -33,6 +31,7 @@ import io.github.thebusybiscuit.slimefun5.api.player.PlayerProfile;
 import io.github.thebusybiscuit.slimefun5.api.recipes.RecipeType;
 import io.github.thebusybiscuit.slimefun5.api.researches.Research;
 import io.github.thebusybiscuit.slimefun5.core.multiblocks.MultiBlockMachine;
+import io.github.thebusybiscuit.slimefun5.core.multiblocks.RecipeInputs;
 import io.github.thebusybiscuit.slimefun5.core.services.sounds.SoundEffect;
 import io.github.thebusybiscuit.slimefun5.implementation.items.blocks.OutputChest;
 import io.github.thebusybiscuit.slimefun5.implementation.Slimefun;
@@ -40,6 +39,7 @@ import io.github.thebusybiscuit.slimefun5.implementation.SlimefunItems;
 import io.github.thebusybiscuit.slimefun5.implementation.items.backpacks.SlimefunBackpack;
 import io.github.thebusybiscuit.slimefun5.utils.SlimefunUtils;
 import io.github.thebusybiscuit.slimefun5.utils.compatibility.BlockDataCompat;
+import io.github.thebusybiscuit.slimefun5.utils.compatibility.DataValues;
 import io.github.thebusybiscuit.slimefun5.utils.compatibility.InventoryCompat;
 import io.github.thebusybiscuit.slimefun5.utils.compatibility.SoundCategory;
 import io.github.thebusybiscuit.slimefun5.utils.compatibility.SoundCompat;
@@ -67,8 +67,36 @@ public abstract class AbstractCraftingTable extends MultiBlockMachine {
      * Whether the dispenser inventory matches the given recipe. Each crafting table implements this
      * with its own matching rules (lore/backpack handling); the headless {@link #autoCraft(Block)}
      * reuses it.
+     *
+     * @param withStandIns
+     *            whether an item that {@link #standsInFor} a cell fills it too
      */
-    protected abstract boolean isCraftable(Inventory inv, ItemStack[] recipe);
+    protected abstract boolean isCraftable(Inventory inv, ItemStack[] recipe, boolean withStandIns);
+
+    /**
+     * The inputs of the recipe the dispenser holds, or {@code null} when it holds none.
+     *
+     * @implNote Every recipe is tried with its exact items before any is tried with stand-ins, so recipes that differ
+     *           only in their wood each craft their own output instead of the first one registered.
+     */
+    @Nullable
+    protected ItemStack[] findRecipe(@Nonnull Inventory inv) {
+        List<ItemStack[]> inputs = RecipeType.getRecipeInputList(this);
+
+        for (ItemStack[] input : inputs) {
+            if (isCraftable(inv, input, false)) {
+                return input;
+            }
+        }
+
+        for (ItemStack[] input : inputs) {
+            if (isCraftable(inv, input, true)) {
+                return input;
+            }
+        }
+
+        return null;
+    }
 
     /**
      * A {@link SlimefunItems#SLOT_LOCK} placed in a dispenser slot locks it, vanilla-Crafter style:
@@ -87,41 +115,59 @@ public abstract class AbstractCraftingTable extends MultiBlockMachine {
 
     private static final String[] WOOD_FORMS = { "_PLANKS", "_LOG", "_WOOD" };
 
-    /** Whether two materials are the same wood "form" (both planks, both logs, both wood/bark) so any
-     *  wood variant satisfies a recipe written for one type (e.g. oak). Pre-1.13 planks/logs are a single
-     *  material, so equality already covers those versions. */
-    private static boolean sameWoodForm(@Nonnull Material a, @Nonnull Material b) {
-        if (a == b) {
-            return true;
-        }
-        String na = a.name();
-        String nb = b.name();
+    /**
+     * Whether two materials, given by name, are the same wood "form" (both planks, both logs, both wood/bark), as a
+     * recipe written for one wood means any.
+     *
+     * @implNote Below 1.13 {@code WOOD} is every planks, and the logs are split over {@code LOG} and {@code LOG_2}.
+     */
+    static boolean isSameWoodForm(@Nonnull String a, @Nonnull String b) {
         for (String form : WOOD_FORMS) {
-            if (na.endsWith(form) && nb.endsWith(form)) {
+            if (a.endsWith(form) && b.endsWith(form)) {
                 return true;
             }
         }
-        return false;
+        return a.equals("WOOD") && b.equals("WOOD") || a.startsWith("LOG") && b.startsWith("LOG");
     }
 
-    /** Whether a slot's plain vanilla wood satisfies a recipe cell of a different wood variant. Slimefun
-     *  items are excluded (they still match strictly by id), so only plain wood is treated loosely. */
-    protected static boolean sameWoodMatch(@Nullable ItemStack slot, @Nullable ItemStack recipe) {
-        if (slot == null || recipe == null || SlimefunItem.getByItem(slot) != null || SlimefunItem.getByItem(recipe) != null) {
+    /** Whether a slot holds what a cell names, the enchantments stored in a book included. */
+    protected static boolean isExactly(@Nullable ItemStack slot, @Nullable ItemStack cell, boolean checkDistinction) {
+        return SlimefunUtils.isItemSimilar(slot, cell, true, true, checkDistinction) && RecipeInputs.storesEnchantmentsOf(slot, cell);
+    }
+
+    /**
+     * Whether a vanilla item in a slot fills a cell it does not match exactly: any wood fills a wood cell, and a worn,
+     * renamed or enchanted item fills a cell that asks for its plain material. A cell that asks for a special item
+     * is never filled by a lesser one, and a Slimefun item only ever matches by its id.
+     */
+    protected static boolean standsInFor(@Nullable ItemStack slot, @Nullable ItemStack cell) {
+        if (slot == null || cell == null || carriesSlimefunId(slot) || carriesSlimefunId(cell)) {
+            return false;
+        } else if (slot.getAmount() < cell.getAmount()) {
             return false;
         }
-        return sameWoodForm(slot.getType(), recipe.getType()) && slot.getAmount() >= recipe.getAmount();
+
+        boolean isAccepted = isSameWoodForm(slot.getType().name(), cell.getType().name()) || slot.getType() == cell.getType() && isSameOrPlainVariant(slot, cell);
+        return isAccepted && asksForNothingSpecial(cell);
     }
 
-    /** Consumes one of each non-lock input, mirroring a successful craft. */
-    protected void consumeInputs(@Nonnull Inventory inv) {
-        for (int j = 0; j < 9; j++) {
-            ItemStack item = inv.getContents()[j];
+    /** Whether a cell's item is no different from a new one of its material. */
+    private static boolean asksForNothingSpecial(ItemStack cell) {
+        ItemFactory items = Bukkit.getItemFactory();
+        return items.equals(cell.getItemMeta(), items.getItemMeta(cell.getType()));
+    }
 
-            if (item != null && item.getType() != Material.AIR && !isSlotLock(item)) {
-                InventoryCompat.consumeSlot(inv, j, 1, true);
-            }
-        }
+    private static boolean carriesSlimefunId(ItemStack item) {
+        return Slimefun.getItemDataService().getItemData(item).isPresent();
+    }
+
+    /**
+     * Whether the cell names no variant of its material by a data value, as red wool does below 1.13, or the slot's own.
+     *
+     * @implNote Data value 0 is what a recipe that means the material itself carries, so it names no variant.
+     */
+    private static boolean isSameOrPlainVariant(@Nonnull ItemStack slot, @Nonnull ItemStack cell) {
+        return !DataValues.carryIdentity() || cell.getDurability() == 0 || DataValues.match(slot, cell);
     }
 
     /**
@@ -181,52 +227,51 @@ public abstract class AbstractCraftingTable extends MultiBlockMachine {
         }
 
         Inventory inv = ((Dispenser) state).getInventory();
+        ItemStack[] input = findRecipe(inv);
 
-        for (ItemStack[] input : RecipeType.getRecipeInputList(this)) {
-            if (isCraftable(inv, input)) {
-                ItemStack output = RecipeType.getRecipeOutputList(this, input).clone();
-
-                SlimefunItem outputItem = SlimefunItem.getByItem(output);
-                String outputId = outputItem != null ? outputItem.getId() : String.valueOf(output.getType());
-
-                // Backpacks need a player profile to assign an id, so they cannot be auto-crafted.
-                if (outputItem instanceof SlimefunBackpack) {
-                    Slimefun.logger().info("[autocraft] " + getId() + ": recipe matched (" + outputId + ") but backpacks cannot be auto-crafted (need a player).");
-                    return false;
-                }
-
-                // Gate on the owner's research/permission: only auto-craft what the owner could craft by hand.
-                if (!isUnlockedForOwner(output, owner)) {
-                    Slimefun.logger().info("[autocraft] " + getId() + ": recipe matched (" + outputId + ") but the owner is not allowed to use it (research not unlocked / no permission).");
-                    return false;
-                }
-
-                consumeInputs(inv, input);
-
-                // Play the machine's craft sound sequence (mirroring its manual animation) from the start of
-                // the craft, to each nearby player who opted to hear redstone auto-craft sounds.
-                playAutoCraftSounds(dispenser);
-
-                int delay = getAutoCraftDelayTicks();
-
-                if (delay <= 0) {
-                    depositAutoCraftOutput(dispenser, output);
-                    return true;
-                }
-
-                // Timed machine (Armor Forge / Magic Workbench): the craft takes time. Mark the dispenser
-                // busy now, deposit when the craft finishes, then free it so redstone can power it again.
-                AUTO_CRAFTING.add(loc);
-                ItemStack finalOutput = output;
-                Slimefun.runSync(() -> {
-                    depositAutoCraftOutput(dispenser, finalOutput);
-                    AUTO_CRAFTING.remove(loc);
-                }, delay);
-                return true;
-            }
+        if (input == null) {
+            return false;
         }
 
-        return false;
+        ItemStack output = RecipeType.getRecipeOutputList(this, input).clone();
+
+        SlimefunItem outputItem = SlimefunItem.getByItem(output);
+        String outputId = outputItem != null ? outputItem.getId() : String.valueOf(output.getType());
+
+        // Backpacks need a player profile to assign an id, so they cannot be auto-crafted.
+        if (outputItem instanceof SlimefunBackpack) {
+            Slimefun.logger().info("[autocraft] " + getId() + ": recipe matched (" + outputId + ") but backpacks cannot be auto-crafted (need a player).");
+            return false;
+        }
+
+        // Gate on the owner's research/permission: only auto-craft what the owner could craft by hand.
+        if (!isUnlockedForOwner(output, owner)) {
+            Slimefun.logger().info("[autocraft] " + getId() + ": recipe matched (" + outputId + ") but the owner is not allowed to use it (research not unlocked / no permission).");
+            return false;
+        }
+
+        consumeInputs(inv, input);
+
+        // Play the machine's craft sound sequence (mirroring its manual animation) from the start of
+        // the craft, to each nearby player who opted to hear redstone auto-craft sounds.
+        playAutoCraftSounds(dispenser);
+
+        int delay = getAutoCraftDelayTicks();
+
+        if (delay <= 0) {
+            depositAutoCraftOutput(dispenser, output);
+            return true;
+        }
+
+        // Timed machine (Armor Forge / Magic Workbench): the craft takes time. Mark the dispenser
+        // busy now, deposit when the craft finishes, then free it so redstone can power it again.
+        AUTO_CRAFTING.add(loc);
+        ItemStack finalOutput = output;
+        Slimefun.runSync(() -> {
+            depositAutoCraftOutput(dispenser, finalOutput);
+            AUTO_CRAFTING.remove(loc);
+        }, delay);
+        return true;
     }
 
     /** Dispenser locations with a redstone auto-craft currently in progress; blocks re-triggering. */
@@ -251,7 +296,9 @@ public abstract class AbstractCraftingTable extends MultiBlockMachine {
         Optional<Inventory> chest = OutputChest.findOutputChestFor(dispenser, output);
 
         if (chest.isPresent()) {
-            chest.get().addItem(output);
+            for (ItemStack rest : InventoryCompat.addItem(chest.get(), output).values()) {
+                ejectOutput(dispenser, rest);
+            }
         } else {
             ejectOutput(dispenser, output);
         }
@@ -401,26 +448,16 @@ public abstract class AbstractCraftingTable extends MultiBlockMachine {
         return facing instanceof BlockFace ? (BlockFace) facing : BlockFace.UP;
     }
 
-    protected @Nonnull Inventory createVirtualInventory(@Nonnull Inventory inv) {
+    /** A copy of {@code inv} after the craft took its inputs, empty buckets and bottles included (see #2103). */
+    protected @Nonnull Inventory createVirtualInventory(@Nonnull Inventory inv, @Nonnull ItemStack[] recipe) {
         Inventory fakeInv = Bukkit.createInventory(null, 9, "Fake Inventory");
 
         for (int j = 0; j < inv.getContents().length; j++) {
             ItemStack stack = inv.getContents()[j];
-
-            /*
-             * Fixes #2103 - Properly simulating the consumption
-             * (which may leave behind empty buckets or glass bottles).
-             * Slot locks are never consumed, so they must keep occupying the slot in the simulation too -
-             * otherwise the output falsely "fits" and gets added to a still-full dispenser and lost.
-             */
-            if (stack != null && !isSlotLock(stack)) {
-                stack = stack.clone();
-                ItemUtils.consumeItem(stack, true);
-            }
-
-            fakeInv.setItem(j, stack);
+            fakeInv.setItem(j, stack == null ? null : stack.clone());
         }
 
+        consumeInputs(fakeInv, recipe);
         return fakeInv;
     }
 
