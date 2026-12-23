@@ -14,6 +14,7 @@ import java.util.stream.Collectors;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
+import io.github.thebusybiscuit.slimefun5.implementation.listeners.crafting.CrafterListener;
 import io.github.thebusybiscuit.slimefun5.storage.Storage;
 import io.github.thebusybiscuit.slimefun5.storage.backend.BlockStorageBackend;
 import io.github.thebusybiscuit.slimefun5.core.checks.sandbox.RoutingBlockStorageBackend;
@@ -893,6 +894,7 @@ public class Slimefun extends JavaPlugin implements SlimefunAddon {
             register(() -> new ElytraImpactListener(this));
         }
         register(() -> new CraftingTableListener(this));
+        register(() -> new CrafterListener(this));
         register(() -> new AnvilListener(this));
         if (minecraftVersion.isAtLeast(MinecraftVersion.MINECRAFT_1_9)) {
             // PrepareAnvilEvent is 1.9+; used to preserve player renames of Slimefun items.

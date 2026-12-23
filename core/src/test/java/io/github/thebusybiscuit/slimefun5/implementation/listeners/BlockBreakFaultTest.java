@@ -240,6 +240,25 @@ class BlockBreakFaultTest {
     }
 
     @Test
+    void anExplosiveToolDropsWhatStoodOnABlockOnce() {
+        onBreak = null;
+        Block stone = world.getBlockAt(8, 63, 8);
+        stone.setType(Material.STONE);
+        Block support = stone.getRelative(BlockFace.EAST);
+        support.setType(Material.STONE);
+        Block plate = support.getRelative(BlockFace.UP);
+        SlimefunItem item = new SlimefunItem(itemGroup, new SlimefunItemStack("BREAK_PLATE", Material.STONE_PRESSURE_PLATE), RecipeType.NULL, new ItemStack[9]);
+        item.register(Slimefun.instance());
+        plate.setType(Material.STONE_PRESSURE_PLATE);
+        BlockStorage.addBlockInfo(plate, "id", "BREAK_PLATE", true);
+
+        breakBlock(stone, holding(explosivePickaxe()));
+
+        Assertions.assertEquals(Material.AIR, plate.getType());
+        Assertions.assertEquals(1, onTheGround(Material.STONE_PRESSURE_PLATE));
+    }
+
+    @Test
     void anExplosiveToolStillGivesWhatWentAroundABlockThatStays() {
         onBreak = block -> {};
         Block working = placeWorkingMachine(machine.getRelative(1, 0, 0));

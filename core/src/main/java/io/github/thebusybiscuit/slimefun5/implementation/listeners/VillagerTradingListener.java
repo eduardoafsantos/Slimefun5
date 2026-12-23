@@ -26,6 +26,8 @@ import io.github.thebusybiscuit.slimefun5.implementation.items.misc.SyntheticEme
  */
 public class VillagerTradingListener implements Listener {
 
+    private static final int RESULT_SLOT = 2;
+
     public VillagerTradingListener(@Nonnull Slimefun plugin) {
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
     }
@@ -33,7 +35,7 @@ public class VillagerTradingListener implements Listener {
     @EventHandler(ignoreCancelled = true)
     public void onPreTrade(InventoryClickEvent e) {
         Inventory clickedInventory = e.getClickedInventory();
-        Inventory topInventory = e.getView().getTopInventory();
+        Inventory topInventory = e.getInventory();
 
         if (clickedInventory != null && topInventory.getType() == InventoryType.MERCHANT) {
             if (e.getAction() == InventoryAction.HOTBAR_SWAP) {
@@ -42,7 +44,7 @@ public class VillagerTradingListener implements Listener {
             }
 
             if (clickedInventory.getType() == InventoryType.MERCHANT) {
-                e.setCancelled(isUnallowed(SlimefunItem.getByItem(e.getCursor())));
+                e.setCancelled(isUnallowed(SlimefunItem.getByItem(e.getCursor())) || (e.getSlot() == RESULT_SLOT && isPaidWithUnallowedItems(topInventory)));
             } else {
                 e.setCancelled(isUnallowed(SlimefunItem.getByItem(e.getCurrentItem())));
             }
@@ -51,6 +53,17 @@ public class VillagerTradingListener implements Listener {
                 Slimefun.getLocalization().sendMessage((Player) e.getWhoClicked(), "villagers.no-trading", true);
             }
         }
+    }
+
+    /** Choosing an offer from the list moves the payment into its slots without any click on the items. */
+    private boolean isPaidWithUnallowedItems(@Nonnull Inventory merchant) {
+        for (int slot = 0; slot < RESULT_SLOT; slot++) {
+            if (isUnallowed(SlimefunItem.getByItem(merchant.getItem(slot)))) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private boolean isUnallowed(@Nullable SlimefunItem item) {

@@ -199,11 +199,17 @@ public class ExplosiveTool extends SimpleSlimefunItem<ToolUseHandler> implements
      */
     @ParametersAreNonnullByDefault
     private boolean breakBlock(BlockBreakEvent e, Player p, ItemStack item, Block b) {
+        SlimefunItem sfItem = BlockStorage.check(b);
+
+        if (sfItem != null && b.isEmpty()) {
+            // It broke and dropped with the block below it, only its data is still there until the next tick
+            return true;
+        }
+
         Protections.logAction(p, b, Interaction.BREAK_BLOCK);
         Material material = b.getType();
 
         b.getWorld().playEffect(b.getLocation(), Effect.STEP_SOUND, material);
-        SlimefunItem sfItem = BlockStorage.check(b);
         boolean mayGo = true;
 
         if (sfItem != null && !sfItem.useVanillaBlockBreaking()) {
