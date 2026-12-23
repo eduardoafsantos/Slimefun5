@@ -319,6 +319,7 @@ tasks {
         include("**/ItemIdentityForgeryTest*")
         include("**/ForgeryProbeMachine.java")
         include("**/TestItemStackWrapper*")
+        include("**/WoodcutterAndroidReplantTest*")
     }
     test {
         enabled = true
@@ -447,6 +448,7 @@ tasks {
         include("**/TestChatUtils*")
         include("**/ItemIdentityForgeryTest*")
         include("**/TestItemStackWrapper*")
+        include("**/WoodcutterAndroidReplantTest*")
     }
 
     processResources {

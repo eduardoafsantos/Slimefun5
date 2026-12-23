@@ -64,9 +64,10 @@ public class WoodcutterAndroid extends ProgrammableAndroid {
         registerTree("DARK_OAK_SAPLING", SlimefunTag.DIRT_VARIANTS, "DARK_OAK_LOG", "DARK_OAK_WOOD", "STRIPPED_DARK_OAK_LOG", "STRIPPED_DARK_OAK_WOOD");
         registerTree("CRIMSON_FUNGUS", SlimefunTag.FUNGUS_SOIL, "CRIMSON_STEM", "CRIMSON_HYPHAE", "STRIPPED_CRIMSON_STEM", "STRIPPED_CRIMSON_HYPHAE");
         registerTree("WARPED_FUNGUS", SlimefunTag.FUNGUS_SOIL, "WARPED_STEM", "WARPED_HYPHAE", "STRIPPED_WARPED_STEM", "STRIPPED_WARPED_HYPHAE");
-        registerTree("MANGROVE_PROPAGULE", SlimefunTag.MANGROVE_BASE_BLOCKS, "MANGROVE_LOG", "STRIPPED_MANGROVE_LOG");
-        registerTree("CHERRY_SAPLING", SlimefunTag.DIRT_VARIANTS, "CHERRY_LOG", "STRIPPED_CHERRY_LOG");
+        registerTree("MANGROVE_PROPAGULE", SlimefunTag.MANGROVE_BASE_BLOCKS, "MANGROVE_LOG", "MANGROVE_WOOD", "STRIPPED_MANGROVE_LOG", "STRIPPED_MANGROVE_WOOD");
+        registerTree("CHERRY_SAPLING", SlimefunTag.DIRT_VARIANTS, "CHERRY_LOG", "CHERRY_WOOD", "STRIPPED_CHERRY_LOG", "STRIPPED_CHERRY_WOOD");
         registerTree("PALE_OAK_SAPLING", SlimefunTag.DIRT_VARIANTS, "PALE_OAK_LOG", "PALE_OAK_WOOD", "STRIPPED_PALE_OAK_LOG", "STRIPPED_PALE_OAK_WOOD");
+        registerTree("POPLAR_SAPLING", SlimefunTag.DIRT_VARIANTS, "POPLAR_LOG", "POPLAR_WOOD", "STRIPPED_POPLAR_LOG", "STRIPPED_POPLAR_WOOD");
     }
 
     @ParametersAreNonnullByDefault
@@ -148,6 +149,9 @@ public class WoodcutterAndroid extends ProgrammableAndroid {
                 block.getWorld().dropItemNaturally(block.getLocation(), new ItemStack(saplingType));
                 block.setType(Material.AIR);
             }
+        } else {
+            // The log was already pushed into the android, leaving the block here would duplicate it
+            block.setType(Material.AIR);
         }
     }
 
