@@ -1,12 +1,18 @@
 package io.github.thebusybiscuit.slimefun5.implementation.listeners;
 
 import org.bukkit.Material;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.HandlerList;
+import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDeathEvent;
+import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.inventory.ItemStack;
 import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -29,12 +35,13 @@ class TestSoulboundListener {
 
     private static Slimefun plugin;
     private static ServerMock server;
+    private static SoulboundListener listener;
 
     @BeforeAll
     public static void load() {
         server = MockBukkit.mock();
         plugin = MockBukkit.load(Slimefun.class);
-        new SoulboundListener(plugin);
+        listener = new SoulboundListener(plugin);
     }
 
     @AfterAll
@@ -98,5 +105,43 @@ class TestSoulboundListener {
         }));
     }
 
-}
+    @Test
+    @DisplayName("Test if soulbound items survive a restart before the respawn")
+    void testItemsSurviveRestart() {
+        PlayerMock player = dieWithSoulboundItem(false);
 
+        // A new listener knows nothing of the death, as after a restart
+        HandlerList.unregisterAll(listener);
+        listener = new SoulboundListener(plugin);
+        player.getInventory().clear();
+        player.respawn();
+        Assertions.assertEquals(Material.DIAMOND_SWORD, player.getInventory().getItem(6).getType());
+
+        player.getInventory().clear();
+        server.getPluginManager().callEvent(new PlayerRespawnEvent(player, player.getLocation(), false));
+        Assertions.assertNull(player.getInventory().getItem(6), "they are returned only once");
+    }
+
+    @Test
+    @DisplayName("Test if a cancelled death gives no second copy")
+    void testCancelledDeath() {
+        PlayerMock player = dieWithSoulboundItem(true);
+        player.getInventory().clear();
+
+        server.getPluginManager().callEvent(new PlayerRespawnEvent(player, player.getLocation(), false));
+
+        Assertions.assertNull(player.getInventory().getItem(6));
+    }
+
+    private PlayerMock dieWithSoulboundItem(boolean cancelled) {
+        Listener canceller = new Listener() {};
+        server.getPluginManager().registerEvent(PlayerDeathEvent.class, canceller, EventPriority.HIGH, (l, e) -> ((PlayerDeathEvent) e).setCancelled(cancelled), plugin);
+        PlayerMock player = server.addPlayer();
+        ItemStack item = CustomItemStack.create(Material.DIAMOND_SWORD, "&4Cool Sword");
+        SlimefunUtils.setSoulbound(item, true);
+        player.getInventory().setItem(6, item);
+        player.setHealth(0);
+        HandlerList.unregisterAll(canceller);
+        return player;
+    }
+}

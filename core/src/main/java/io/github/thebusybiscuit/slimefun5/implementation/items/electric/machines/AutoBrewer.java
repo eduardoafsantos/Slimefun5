@@ -131,13 +131,13 @@ public class AutoBrewer extends AContainer implements NotHopperable {
                 PotionCompat.setBasePotionType(potion, fermented);
                 return new ItemStack(potionType);
             }
-        } else if (input == Material.REDSTONE && PotionCompat.isExtendable(type) && !PotionCompat.isUpgradeable(type)) {
+        } else if (input == Material.REDSTONE && findVariant("LONG_", type) != null) {
             // Fixes #3390 - Potions can only be either extended or upgraded. Not both.
-            PotionCompat.setBasePotionType(potion, type);
+            PotionCompat.setBasePotionType(potion, findVariant("LONG_", type));
             return new ItemStack(potionType);
-        } else if (input == Material.GLOWSTONE_DUST && PotionCompat.isUpgradeable(type) && !PotionCompat.isExtendable(type)) {
+        } else if (input == Material.GLOWSTONE_DUST && findVariant("STRONG_", type) != null) {
             // Fixes #3390 - Potions can only be either extended or upgraded. Not both.
-            PotionCompat.setBasePotionType(potion, type);
+            PotionCompat.setBasePotionType(potion, findVariant("STRONG_", type));
             return new ItemStack(potionType);
         } else if (type == VersionedPotionType.AWKWARD) {
             PotionType potionRecipe = potionRecipes.get(input);
@@ -145,6 +145,17 @@ public class AutoBrewer extends AContainer implements NotHopperable {
             if (potionRecipe != null) {
                 PotionCompat.setBasePotionType(potion, potionRecipe);
                 return new ItemStack(potionType);
+            }
+        }
+
+        return null;
+    }
+
+    /** Since 1.20.2 an extended or upgraded potion is a type of its own, such as {@code LONG_SWIFTNESS}. */
+    private static @Nullable PotionType findVariant(@Nonnull String prefix, @Nullable PotionType type) {
+        for (PotionType variant : PotionType.values()) {
+            if (type != null && variant.name().equals(prefix + type.name())) {
+                return variant;
             }
         }
 

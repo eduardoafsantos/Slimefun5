@@ -134,9 +134,10 @@ public class BookBinder extends AContainer {
     private Map<Enchantment, Integer> combineEnchantments(Map<Enchantment, Integer> ech1, Map<Enchantment, Integer> ech2) {
         Map<Enchantment, Integer> enchantments = new HashMap<>();
         enchantments.putAll(ech1);
-        boolean hasConflicts = false;
 
         for (Map.Entry<Enchantment, Integer> entry : ech2.entrySet()) {
+            boolean hasConflicts = false;
+
             for (Map.Entry<Enchantment, Integer> conflictsWith : enchantments.entrySet()) {
 
                 /*
