@@ -173,6 +173,23 @@ class FailedSaveTest {
         Assertions.assertEquals(Material.EMERALD, backend.loadInventoryIfPresent(at(1), BlockMenuPreset.getPreset("CHANGING_MENU")).getItemInSlot(3).getType());
     }
 
+    /** Its menu is turned into text before the write starts, so the deletion can come between the two. */
+    @Test
+    void theContentsOfAMachineBrokenDuringTheSaveAreGone() {
+        use("jdbc");
+        new NineSlots("BREAKING_MENU", false);
+        BlockStorage.addBlockInfo(at(1), "id", "BREAKING_MENU");
+        BlockStorage.getInventory(at(1));
+        storage.save();
+        BlockStorage.getInventory(at(1)).replaceExistingItem(3, new ItemStack(Material.DIAMOND));
+        database.beforeNextWrite(() -> BlockStorage.deleteLocationInfoUnsafely(at(1), true));
+
+        storage.save();
+
+        Assertions.assertFalse(BlockStorage.hasBlockInfo(at(1)));
+        Assertions.assertNull(backend.loadInventoryIfPresent(at(1), BlockMenuPreset.getPreset("BREAKING_MENU")));
+    }
+
     @Test
     void theContentsOfABrokenMachineAreNotGivenAgainWhenDeletingThemFailed() throws IOException {
         use("jdbc");

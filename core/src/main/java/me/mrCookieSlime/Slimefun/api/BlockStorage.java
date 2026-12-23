@@ -219,6 +219,13 @@ public class BlockStorage {
         Map<Location, BlockMenu> unsavedInventories = new HashMap<>(inventories);
         backend.flushInventories(unsavedInventories);
 
+        // A machine that was broken or moved meanwhile may have been deleted just before its menu was written
+        for (Location l : unsavedInventories.keySet()) {
+            if (!inventories.containsKey(l)) {
+                deleteStoredInventory(l);
+            }
+        }
+
         Map<String, UniversalBlockMenu> unsavedUniversalInventories = new HashMap<>(Slimefun.getRegistry().getUniversalInventories());
         backend.flushUniversalInventories(unsavedUniversalInventories);
 
