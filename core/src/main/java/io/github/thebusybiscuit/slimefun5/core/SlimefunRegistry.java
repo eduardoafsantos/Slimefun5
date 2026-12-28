@@ -375,7 +375,7 @@ public final class SlimefunRegistry {
         return menuSlotKey;
     }
 
-    /** Carries a translated stack's server-side name and lore, so a creative client's echo can be undone. */
+    /** Where versions 5.3.3.4 to 5.3.3.8 kept a translated stack's server-side name and lore; only read and removed. */
     @Nonnull
     public NamespacedKey getShownOriginalKey() {
         return shownOriginalKey;

@@ -20,10 +20,9 @@ import io.github.thebusybiscuit.slimefun5.api.items.SlimefunItemStack;
 import io.github.thebusybiscuit.slimefun5.implementation.Slimefun;
 import io.github.thebusybiscuit.slimefun5.implementation.setup.SlimefunItemSetup;
 import io.github.thebusybiscuit.slimefun5.utils.compatibility.ItemMetaCompat;
-import io.github.thebusybiscuit.slimefun5.utils.compatibility.PdcCompat;
 
 /**
- * A resource pack keyed on custom model data must keep texturing an item after the per-viewer packet rewrite,
+ * A resource pack keyed on custom model data or on the item's whole custom data must keep texturing an item after the per-viewer packet rewrite,
  * in the hotbar and in menus. The NMS conversion around the rewrite needs a real server, so this runs the
  * bukkit-side steps {@code PacketTranslationService#rewriteItem} performs, in the same order.
  */
@@ -62,7 +61,6 @@ class PacketTextureSurvivalTest {
         Map<String, Object> state = new TreeMap<>(item.getItemMeta().serialize());
         state.remove("display-name");
         state.remove("lore");
-        state.remove("PublicBukkitValues");
         state.put("type", item.getType());
         state.put("amount", item.getAmount());
         return state;
@@ -70,9 +68,7 @@ class PacketTextureSurvivalTest {
 
     private static ItemStack rewrittenSlimefunItem(ItemStack server) {
         ItemStack shown = server.clone();
-        ShownOriginal original = ShownOriginal.of(shown);
         PacketItemRewriter.applyPacketTranslation(shown, ITEM_ID, "de", TranslationConfig.FallbackMode.ENGLISH, true);
-        original.stashOnto(shown);
         return shown;
     }
 
@@ -82,10 +78,8 @@ class PacketTextureSurvivalTest {
         Slimefun.getMenuTranslationService().load("en", new ByteArrayInputStream(
             (presetId + ":\n  '1':\n    name: 'Fuel Slot'\n").getBytes(StandardCharsets.UTF_8)));
         ItemStack stamped = MenuSlotStamp.apply(server, presetId, 1);
-        ShownOriginal original = ShownOriginal.of(stamped);
         ItemStack shown = Slimefun.getMenuTranslationService().rewriteStampedItem(stamped, "de");
         Assertions.assertNotNull(shown, "the slot must be rewritten, or this test proves nothing");
-        original.stashOnto(shown);
         return shown;
     }
 
@@ -117,7 +111,6 @@ class PacketTextureSurvivalTest {
         ItemStack shown = rewrittenSlimefunItem(server);
 
         Assertions.assertEquals("Elektromotor", ChatColor.stripColor(shown.getItemMeta().getDisplayName()));
-        Assertions.assertNotNull(PdcCompat.getString(shown.getItemMeta(), Slimefun.getRegistry().getShownOriginalKey()));
     }
 
     @Test
@@ -157,8 +150,10 @@ class PacketTextureSurvivalTest {
         translateIntoGerman();
         ItemStack server = textured(SlimefunItem.getById(ITEM_ID).getItem().clone());
         ItemStack shown = rewrittenSlimefunItem(server);
+        ShownOriginals originals = new ShownOriginals();
+        originals.remember(shown, ShownOriginal.of(server));
 
-        Assertions.assertTrue(ShownOriginal.restore(shown));
+        Assertions.assertTrue(originals.restore(shown));
 
         Assertions.assertEquals(MODEL_DATA, ItemMetaCompat.getCustomModelData(shown.getItemMeta()));
         Assertions.assertEquals(server.getItemMeta().serialize(), shown.getItemMeta().serialize());

@@ -178,7 +178,7 @@ public class PacketTranslationService implements Listener {
             refreshLanguage(player);
             refreshDescriptions(player);
         }
-        return translate(player, packet, null);
+        return translate(player, packet, null, null);
     }
 
     /**
@@ -314,16 +314,17 @@ public class PacketTranslationService implements Listener {
                 return;
             }
             ShownStackHashes shownHashes = ShownStackHashes.forPlayer(player);
+            ShownOriginals shownOriginals = new ShownOriginals();
             channel.pipeline().addBefore("packet_handler", HANDLER_NAME, new ChannelDuplexHandler() {
                 @Override
                 public void write(ChannelHandlerContext ctx, Object msg, ChannelPromise promise) throws Exception {
-                    Object out = translate(player, msg, shownHashes);
+                    Object out = translate(player, msg, shownHashes, shownOriginals);
                     super.write(ctx, out, promise);
                 }
 
                 @Override
                 public void channelRead(ChannelHandlerContext ctx, Object msg) throws Exception {
-                    super.channelRead(ctx, restoreShownOriginals(msg, shownHashes));
+                    super.channelRead(ctx, restoreShownOriginals(player, msg, shownHashes, shownOriginals));
                 }
             });
             injectedPlayers.add(player.getUniqueId());
@@ -339,9 +340,10 @@ public class PacketTranslationService implements Listener {
     /**
      * Returns msg (possibly a rewritten packet). Never throws - on any failure returns msg unchanged.
      *
-     * @param shownHashes told of every stack that is translated, or {@code null} when clicks carry no hashes
+     * @param shownHashes    told of every stack that is translated, or {@code null} when clicks carry no hashes
+     * @param shownOriginals told of every stack that is translated, or {@code null} when no client can send one back
      */
-    private Object translate(Player player, Object msg, @Nullable ShownStackHashes shownHashes) {
+    private Object translate(Player player, Object msg, @Nullable ShownStackHashes shownHashes, @Nullable ShownOriginals shownOriginals) {
         try {
             if (windowTitleDescriptor != null && windowTitleDescriptor.matches(msg)) {
                 String applied = applyPendingWindowTitle(player, msg);
@@ -358,7 +360,7 @@ public class PacketTranslationService implements Listener {
                     UUID playerId = player.getUniqueId();
                     String cached = languageCache.get(playerId);
                     final String language = NO_LANGUAGE.equals(cached) ? null : cached;
-                    return descriptor.rewrite(msg, nmsItem -> rewriteItem(nmsItem, playerId, language, fallback, shownHashes));
+                    return descriptor.rewrite(msg, nmsItem -> rewriteItem(nmsItem, playerId, language, fallback, shownHashes, shownOriginals));
                 }
             }
         } catch (Throwable ignored) {
@@ -435,14 +437,14 @@ public class PacketTranslationService implements Listener {
     }
 
     /** Returns msg, or a rebuilt copy whose shown stacks carry the server's own name and lore again. Never throws. */
-    private Object restoreShownOriginals(Object msg, @Nullable ShownStackHashes shownHashes) {
+    private Object restoreShownOriginals(Player player, Object msg, @Nullable ShownStackHashes shownHashes, ShownOriginals shownOriginals) {
         try {
             if (shownHashes != null && shownHashes.matches(msg)) {
                 return shownHashes.restore(msg);
             }
             for (PacketItemDescriptor descriptor : inboundDescriptors) {
                 if (descriptor.matches(msg)) {
-                    return descriptor.rewrite(msg, PacketTranslationService::restoreItem);
+                    return descriptor.rewrite(msg, nmsItem -> restoreItem(nmsItem, player.getUniqueId(), shownOriginals));
                 }
             }
         } catch (Throwable ignored) {
@@ -451,9 +453,15 @@ public class PacketTranslationService implements Listener {
         return msg;
     }
 
-    private static Object restoreItem(Object nmsItem) {
+    private Object restoreItem(Object nmsItem, UUID playerId, ShownOriginals shownOriginals) {
         ItemStack bukkit = PacketReflect.asBukkit(nmsItem);
-        if (bukkit == null || !bukkit.hasItemMeta() || !ShownOriginal.restore(bukkit)) {
+        if (bukkit == null || !bukkit.hasItemMeta()) {
+            return nmsItem;
+        }
+        String cached = languageCache.get(playerId);
+        String language = NO_LANGUAGE.equals(cached) ? null : cached;
+        if (!ShownOriginal.unstash(bukkit) && !shownOriginals.restore(bukkit)
+                && !ShownOriginals.restoreFromTemplate(bukkit, language, fallback, includesDescription(playerId))) {
             return nmsItem;
         }
         Object restored = PacketReflect.asNms(bukkit);
@@ -461,27 +469,37 @@ public class PacketTranslationService implements Listener {
     }
 
     private Object rewriteItem(Object nmsItem, UUID playerId, String language, TranslationConfig.FallbackMode fallback,
-            @Nullable ShownStackHashes shownHashes) {
+            @Nullable ShownStackHashes shownHashes, @Nullable ShownOriginals shownOriginals) {
         ItemStack bukkit = PacketReflect.asBukkit(nmsItem);
         if (bukkit == null || !bukkit.hasItemMeta()) {
             return nmsItem;
         }
+        ShownOriginal.unstash(bukkit);
         ShownOriginal original = ShownOriginal.of(bukkit);
         TranslatedStack translated = translatedCopy(bukkit, playerId, language, fallback);
         if (translated == null) {
             return nmsItem;
         }
         watchItem(playerId, translated);
-        ItemStack shown = translated.stack;
-        original.stashOnto(shown);
-        Object rewritten = PacketReflect.asNms(shown);
+        Object rewritten = PacketReflect.asNms(translated.stack);
         if (rewritten == null) {
             return nmsItem;
         }
         if (shownHashes != null) {
             shownHashes.remember(nmsItem, rewritten);
         }
+        if (shownOriginals != null) {
+            // Converted back rather than taken as it is, so it equals what the same stack from the client converts to
+            ItemStack shown = PacketReflect.asBukkit(rewritten);
+            if (shown != null) {
+                shownOriginals.remember(shown, original);
+            }
+        }
         return rewritten;
+    }
+
+    private boolean includesDescription(UUID playerId) {
+        return !Boolean.FALSE.equals(descriptionsCache.get(playerId)); // default true
     }
 
     /**
@@ -505,8 +523,7 @@ public class PacketTranslationService implements Listener {
             return liveOnly != null ? new TranslatedStack(liveOnly, null, null) : null;
         }
         watchHiddenLore(bukkit, id);
-        boolean includeDescription = !Boolean.FALSE.equals(descriptionsCache.get(playerId)); // default true
-        String shownName = PacketItemRewriter.applyPacketTranslation(bukkit, id, language, fallback, includeDescription);
+        String shownName = PacketItemRewriter.applyPacketTranslation(bukkit, id, language, fallback, includesDescription(playerId));
         return new TranslatedStack(bukkit, id, shownName);
     }
 

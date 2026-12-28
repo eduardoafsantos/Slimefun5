@@ -39,13 +39,13 @@ class ShownOriginalTest {
         return item;
     }
 
-    private static ItemStack translate(ItemStack original, String name, List<String> lore) {
-        ItemStack shown = original.clone();
-        ItemMeta meta = shown.getItemMeta();
-        meta.setDisplayName(name);
-        meta.setLore(lore);
-        shown.setItemMeta(meta);
-        return shown;
+    /** A stack as versions 5.3.3.4 to 5.3.3.8 showed it: translated, with the server's name and lore stored on it. */
+    private static ItemStack stashed(String name, List<String> lore, String stash) {
+        ItemStack item = stack(name, lore);
+        ItemMeta meta = item.getItemMeta();
+        PdcCompat.setString(meta, Slimefun.getRegistry().getShownOriginalKey(), stash);
+        item.setItemMeta(meta);
+        return item;
     }
 
     private static String stash(ItemStack item) {
@@ -53,18 +53,17 @@ class ShownOriginalTest {
     }
 
     @Test
-    void encodingSurvivesEveryDelimiterItUses() {
-        List<String> lore = Arrays.asList("", "3:x", "~", "#2#", "§7DNA: 12:34");
-        ShownOriginal decoded = ShownOriginal.decode(ShownOriginal.encode("~1:#", lore));
+    void textMayContainEveryDelimiter() {
+        ShownOriginal decoded = ShownOriginal.decode("4:~1:#5#0:3:3:x1:~3:#2#12:§7DNA: 12:34");
 
         Assertions.assertEquals("~1:#", decoded.name());
-        Assertions.assertEquals(lore, decoded.lore());
+        Assertions.assertEquals(Arrays.asList("", "3:x", "~", "#2#", "§7DNA: 12:34"), decoded.lore());
     }
 
     @Test
     void absentNameAndLoreStayAbsentRatherThanEmpty() {
-        ShownOriginal absent = ShownOriginal.decode(ShownOriginal.encode(null, null));
-        ShownOriginal empty = ShownOriginal.decode(ShownOriginal.encode("", Collections.emptyList()));
+        ShownOriginal absent = ShownOriginal.decode("~~");
+        ShownOriginal empty = ShownOriginal.decode("0:0#");
 
         Assertions.assertNull(absent.name());
         Assertions.assertNull(absent.lore());
@@ -81,25 +80,20 @@ class ShownOriginalTest {
     }
 
     @Test
-    void aTranslatedStackSentBackIsRestoredExactly() {
-        ItemStack server = stack("POCKET_CHICKEN", Arrays.asList("§7DNA: 010110"));
-        ItemStack shown = translate(server, "Taschenhuhn", Arrays.asList("Beschreibung", "§7DNA: 010110"));
-        ShownOriginal.of(server).stashOnto(shown);
+    void aStackFromAnEarlierVersionIsRestoredExactly() {
+        ItemStack shown = stashed("Taschenhuhn", Arrays.asList("Beschreibung"), "14:POCKET_CHICKEN1#13:§7DNA: 010110");
 
-        Assertions.assertTrue(ShownOriginal.restore(shown));
-        Assertions.assertEquals("POCKET_CHICKEN", shown.getItemMeta().getDisplayName());
-        Assertions.assertEquals(Arrays.asList("§7DNA: 010110"), shown.getItemMeta().getLore());
+        Assertions.assertTrue(ShownOriginal.unstash(shown));
+        Assertions.assertEquals(stack("POCKET_CHICKEN", Arrays.asList("§7DNA: 010110")), shown);
         Assertions.assertNull(stash(shown));
     }
 
     @Test
     void anOriginalWithoutLoreIsRestoredWithoutLore() {
-        ItemStack server = stack("RAW_ID", null);
-        ItemStack shown = translate(server, "Name", Arrays.asList("Lore"));
-        ShownOriginal.of(server).stashOnto(shown);
+        ItemStack shown = stashed("Name", Arrays.asList("Lore"), "6:RAW_ID~");
 
-        ShownOriginal.restore(shown);
-
+        Assertions.assertTrue(ShownOriginal.unstash(shown));
+        Assertions.assertEquals("RAW_ID", shown.getItemMeta().getDisplayName());
         Assertions.assertFalse(shown.getItemMeta().hasLore());
     }
 
@@ -107,30 +101,8 @@ class ShownOriginalTest {
     void aStackWithoutAStashIsLeftAlone() {
         ItemStack renamed = stack("My own name", Arrays.asList("written by a player"));
 
-        Assertions.assertFalse(ShownOriginal.restore(renamed));
+        Assertions.assertFalse(ShownOriginal.unstash(renamed));
         Assertions.assertEquals("My own name", renamed.getItemMeta().getDisplayName());
-    }
-
-    @Test
-    void anUntranslatedStackGetsNoStash() {
-        ItemStack server = stack("SAME", Arrays.asList("same"));
-        ItemStack shown = server.clone();
-        ShownOriginal.of(server).stashOnto(shown);
-
-        Assertions.assertNull(stash(shown));
-    }
-
-    @Test
-    void anExistingStashIsKeptBecauseItHoldsTheTrueOriginal() {
-        ItemStack server = stack("REAL_ID", null);
-        ItemStack leaked = translate(server, "Translated", null);
-        ShownOriginal.of(server).stashOnto(leaked);
-        ItemStack shownAgain = translate(leaked, "Translated again", null);
-
-        ShownOriginal.of(leaked).stashOnto(shownAgain);
-        ShownOriginal.restore(shownAgain);
-
-        Assertions.assertEquals("REAL_ID", shownAgain.getItemMeta().getDisplayName());
     }
 
     @Test

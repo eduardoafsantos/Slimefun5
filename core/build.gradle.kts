@@ -252,6 +252,7 @@ tasks {
         include("**/PacketRecordRebuildTest*")
         include("**/ShownStackHashesTest*")
         include("**/ShownOriginalTest*")
+        include("**/ShownOriginalsTest*")
         include("**/PacketTextureSurvivalTest*")
         include("**/PendingWindowTitlesTest*")
         include("**/AddonVersionFormatTest*")

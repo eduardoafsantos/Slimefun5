@@ -14,12 +14,11 @@ import io.github.thebusybiscuit.slimefun5.implementation.Slimefun;
 import io.github.thebusybiscuit.slimefun5.utils.compatibility.PdcCompat;
 
 /**
- * The server's own name and lore of a stack, carried on the translated copy a client is shown, so that a
- * stack the client sends back (creative mode, pre-1.21.5 clicks) can be returned to exactly what the
- * server sent instead of being stored with the viewer's translation baked in.
+ * The server's own name and lore of a stack that a client is shown translated. See {@link ShownOriginals}.
  *
- * @implNote It holds the server's original and never a translation, and it is only ever written onto the
- *           per-viewer copy that is discarded after sending, so no viewer's language reaches shared state.
+ * @implNote Versions 5.3.3.4 to 5.3.3.8 carried this on the shown copy itself, as a string in its persistent data. Such
+ *           a stack can still be in a saved creative hotbar, or in the world where restoring it failed, so that string
+ *           is still read and removed, but never written.
  */
 final class ShownOriginal {
 
@@ -45,24 +44,29 @@ final class ShownOriginal {
             meta.hasLore() ? new ArrayList<>(meta.getLore()) : null);
     }
 
-    /**
-     * Writes this original onto {@code shown} when its name or lore differs from it.
-     *
-     * @implNote A stack that already carries a stash keeps it: it can only have one if an earlier restore
-     *           failed and the translated copy was stored, and then the existing stash is the true original.
-     */
-    void stashOnto(@Nonnull ItemStack shown) {
-        ItemMeta meta = shown.getItemMeta();
-        if (meta == null || matches(of(shown)) || PdcCompat.getString(meta, key()) != null) {
-            return;
-        }
-        PdcCompat.setString(meta, key(), encode(name, lore));
-        shown.setItemMeta(meta);
+    /** Whether {@code meta} has exactly this name and lore. */
+    boolean isOn(@Nonnull ItemMeta meta) {
+        return Objects.equals(name, meta.hasDisplayName() ? meta.getDisplayName() : null)
+            && Objects.equals(lore, meta.hasLore() ? meta.getLore() : null);
     }
 
-    /** Returns {@code incoming} to the name and lore the server sent, if it carries a stash. */
-    static boolean restore(@Nonnull ItemStack incoming) {
-        ItemMeta meta = incoming.getItemMeta();
+    /** Gives {@code stack} this name and lore. */
+    void applyTo(@Nonnull ItemStack stack) {
+        ItemMeta meta = stack.getItemMeta();
+        if (meta != null) {
+            applyTo(meta);
+            stack.setItemMeta(meta);
+        }
+    }
+
+    private void applyTo(ItemMeta meta) {
+        meta.setDisplayName(name);
+        meta.setLore(lore);
+    }
+
+    /** Returns {@code stack} to the name and lore an earlier version stored on it, if it carries them. */
+    static boolean unstash(@Nonnull ItemStack stack) {
+        ItemMeta meta = stack.getItemMeta();
         if (meta == null) {
             return false;
         }
@@ -70,15 +74,10 @@ final class ShownOriginal {
         if (original == null) {
             return false;
         }
-        meta.setDisplayName(original.name);
-        meta.setLore(original.lore);
+        original.applyTo(meta);
         PdcCompat.remove(meta, key());
-        incoming.setItemMeta(meta);
+        stack.setItemMeta(meta);
         return true;
-    }
-
-    private boolean matches(@Nonnull ShownOriginal other) {
-        return Objects.equals(name, other.name) && Objects.equals(lore, other.lore);
     }
 
     @Nonnull
@@ -87,34 +86,10 @@ final class ShownOriginal {
     }
 
     /**
-     * Length-prefixed, so no character a name or lore line may contain can break it: {@code ~} for an
-     * absent name, else {@code <length>:<name>}; then {@code ~} for absent lore, else
-     * {@code <count>#} followed by one {@code <length>:<line>} per line.
+     * Reads a stored original, or {@code null} for an absent or malformed value. It is length-prefixed, so no character
+     * a name or lore line may contain can break it: {@code ~} for an absent name, else {@code <length>:<name>}; then
+     * {@code ~} for absent lore, else {@code <count>#} followed by one {@code <length>:<line>} per line.
      */
-    @Nonnull
-    static String encode(@Nullable String name, @Nullable List<String> lore) {
-        StringBuilder out = new StringBuilder();
-        appendEntry(out, name);
-        if (lore == null) {
-            out.append(ABSENT);
-        } else {
-            out.append(lore.size()).append('#');
-            for (String line : lore) {
-                appendEntry(out, line);
-            }
-        }
-        return out.toString();
-    }
-
-    private static void appendEntry(StringBuilder out, @Nullable String text) {
-        if (text == null) {
-            out.append(ABSENT);
-        } else {
-            out.append(text.length()).append(':').append(text);
-        }
-    }
-
-    /** The inverse of {@link #encode}, or {@code null} for an absent or malformed value. */
     @Nullable
     static ShownOriginal decode(@Nullable String raw) {
         if (raw == null) {
