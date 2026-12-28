@@ -740,6 +740,18 @@ CARGO_NODE_INPUT:
       lore:
       - ''
       - '&e> Clique para escolher se a descrição precisa corresponder'
+  '34':
+    variants:
+    - match: '&7Include Enchantments: &2✔'
+      name: '&7Incluir encantamentos: &2✔'
+      lore:
+      - ''
+      - '&e> Clique para escolher se os encantamentos precisam corresponder'
+    - match: '&7Include Enchantments: &4✘'
+      name: '&7Incluir encantamentos: &4✘'
+      lore:
+      - ''
+      - '&e> Clique para escolher se os encantamentos precisam corresponder'
   '41':
     variants:
     - match: '&bPrevious Channel'
@@ -789,6 +801,18 @@ CARGO_NODE_OUTPUT_ADVANCED:
       lore:
       - ''
       - '&e> Clique para escolher se a descrição precisa corresponder'
+  '34':
+    variants:
+    - match: '&7Include Enchantments: &2✔'
+      name: '&7Incluir encantamentos: &2✔'
+      lore:
+      - ''
+      - '&e> Clique para escolher se os encantamentos precisam corresponder'
+    - match: '&7Include Enchantments: &4✘'
+      name: '&7Incluir encantamentos: &4✘'
+      lore:
+      - ''
+      - '&e> Clique para escolher se os encantamentos precisam corresponder'
   '41':
     variants:
     - match: '&bPrevious Channel'

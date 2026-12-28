@@ -326,6 +326,18 @@ CARGO_NODE_INPUT:
       lore:
       - ''
       - '&e> Click to toggle whether the Lore has to match'
+  '34':
+    variants:
+    - match: '&7Include Enchantments: &2✔'
+      name: '&7Include Enchantments: &2✔'
+      lore:
+      - ''
+      - '&e> Click to toggle whether the Enchantments have to match'
+    - match: '&7Include Enchantments: &4✘'
+      name: '&7Include Enchantments: &4✘'
+      lore:
+      - ''
+      - '&e> Click to toggle whether the Enchantments have to match'
   '41':
     variants:
     - match: '&bPrevious Channel'
@@ -566,6 +578,18 @@ CARGO_NODE_OUTPUT_ADVANCED:
       lore:
       - ''
       - '&e> Click to toggle whether the Lore has to match'
+  '34':
+    variants:
+    - match: '&7Include Enchantments: &2✔'
+      name: '&7Include Enchantments: &2✔'
+      lore:
+      - ''
+      - '&e> Click to toggle whether the Enchantments have to match'
+    - match: '&7Include Enchantments: &4✘'
+      name: '&7Include Enchantments: &4✘'
+      lore:
+      - ''
+      - '&e> Click to toggle whether the Enchantments have to match'
   '41':
     variants:
     - match: '&bPrevious Channel'

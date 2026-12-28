@@ -214,6 +214,7 @@ tasks {
         include("**/EnergyNetFaultTest*")
         include("**/BlockBreakFaultTest*")
         include("**/CargoFaultTest*")
+        include("**/EnchantmentFilterTest*")
         include("**/UnfinishedOperationTest*")
         include("**/GolemBuildListenerTest*")
         include("**/BackpackRestrictionTest*")

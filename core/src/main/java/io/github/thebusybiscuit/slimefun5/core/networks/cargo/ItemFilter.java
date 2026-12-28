@@ -1,15 +1,21 @@
 package io.github.thebusybiscuit.slimefun5.core.networks.cargo;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.function.Predicate;
 
 import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
 
 import org.bukkit.Material;
 import org.bukkit.block.Block;
+import org.bukkit.enchantments.Enchantment;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.EnchantmentStorageMeta;
+import org.bukkit.inventory.meta.ItemMeta;
 
 import io.github.thebusybiscuit.slimefun5.api.items.SlimefunItem;
 import io.github.thebusybiscuit.slimefun5.core.debug.Debug;
@@ -53,6 +59,11 @@ class ItemFilter implements Predicate<ItemStack> {
      * Whether we should also compare the lore.
      */
     private boolean checkLore;
+
+    /**
+     * Whether the enchantments have to be the same, those stored in a book included.
+     */
+    private boolean checkEnchantments;
 
     /**
      * If an {@link ItemFilter} is marked as dirty / outdated, then it will be updated
@@ -112,6 +123,7 @@ class ItemFilter implements Predicate<ItemStack> {
 
                     this.items.clear();
                     this.checkLore = Objects.equals(blockData.getString("filter-lore"), "true");
+                    this.checkEnchantments = Objects.equals(blockData.getString("filter-enchantments"), "true");
                     this.rejectOnMatch = !Objects.equals(blockData.getString("filter-type"), "whitelist");
 
                     for (int slot : slots) {
@@ -140,6 +152,7 @@ class ItemFilter implements Predicate<ItemStack> {
     private void clear(boolean rejectOnMatch) {
         this.items.clear();
         this.checkLore = false;
+        this.checkEnchantments = false;
         this.rejectOnMatch = rejectOnMatch;
     }
 
@@ -200,7 +213,7 @@ class ItemFilter implements Predicate<ItemStack> {
              * and thus only perform .getItemMeta() once
              */
             for (ItemStackWrapper stack : items) {
-                if (SlimefunUtils.isItemSimilar(subject, stack, checkLore, false)) {
+                if (SlimefunUtils.isItemSimilar(subject, stack, checkLore, false) && (!checkEnchantments || hasSameEnchantments(subject, stack))) {
                     /*
                      * The filter has found a match, we can return the opposite
                      * of our default value. If we exclude items, this is where we
@@ -213,6 +226,22 @@ class ItemFilter implements Predicate<ItemStack> {
             // If no particular item was matched, we fallback to our default value.
             return rejectOnMatch;
         }
+    }
+
+    private static boolean hasSameEnchantments(@Nonnull ItemStack item, @Nonnull ItemStack other) {
+        ItemMeta meta = item.hasItemMeta() ? item.getItemMeta() : null;
+        ItemMeta otherMeta = other.hasItemMeta() ? other.getItemMeta() : null;
+        return getEnchantments(meta).equals(getEnchantments(otherMeta)) && getStoredEnchantments(meta).equals(getStoredEnchantments(otherMeta));
+    }
+
+    @Nonnull
+    private static Map<Enchantment, Integer> getEnchantments(@Nullable ItemMeta meta) {
+        return meta == null ? Collections.emptyMap() : meta.getEnchants();
+    }
+
+    @Nonnull
+    private static Map<Enchantment, Integer> getStoredEnchantments(@Nullable ItemMeta meta) {
+        return meta instanceof EnchantmentStorageMeta ? ((EnchantmentStorageMeta) meta).getStoredEnchants() : Collections.emptyMap();
     }
 
 }

@@ -38,6 +38,7 @@ abstract class AbstractFilterNode extends AbstractCargoNode {
     protected static final int[] SLOTS = { 19, 20, 21, 28, 29, 30, 37, 38, 39 };
     private static final String FILTER_TYPE = "filter-type";
     private static final String FILTER_LORE = "filter-lore";
+    private static final String FILTER_ENCHANTMENTS = "filter-enchantments";
 
     @ParametersAreNonnullByDefault
     protected AbstractFilterNode(ItemGroup itemGroup, SlimefunItemStack item, RecipeType recipeType, ItemStack[] recipe, @Nullable ItemStack recipeOutput) {
@@ -75,6 +76,7 @@ abstract class AbstractFilterNode extends AbstractCargoNode {
         BlockStorage.addBlockInfo(b, "index", "0");
         BlockStorage.addBlockInfo(b, FILTER_TYPE, "whitelist");
         BlockStorage.addBlockInfo(b, FILTER_LORE, String.valueOf(true));
+        BlockStorage.addBlockInfo(b, FILTER_ENCHANTMENTS, String.valueOf(false));
         BlockStorage.addBlockInfo(b, "filter-durability", String.valueOf(false));
     }
 
@@ -125,6 +127,15 @@ abstract class AbstractFilterNode extends AbstractCargoNode {
                 return false;
             });
         }
+
+        // A node from before this option has no value, and keeps letting every enchantment through
+        boolean checksEnchantments = String.valueOf(true).equals(BlockStorage.getLocationInfo(loc, FILTER_ENCHANTMENTS));
+        menu.replaceExistingItem(34, CustomItemStack.create(Material.ENCHANTED_BOOK, "&7Include Enchantments: " + (checksEnchantments ? "&2\u2714" : "&4\u2718"), "", "&e> Click to toggle whether the Enchantments have to match"));
+        menu.addMenuClickHandler(34, (p, slot, item, action) -> {
+            BlockStorage.addBlockInfo(b, FILTER_ENCHANTMENTS, String.valueOf(!checksEnchantments));
+            updateBlockMenu(menu, b);
+            return false;
+        });
 
         addChannelSelector(b, menu, 41, 42, 43);
         markDirty(loc);
