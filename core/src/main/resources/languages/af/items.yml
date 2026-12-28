@@ -3904,9 +3904,6 @@ SYNTHETIC_EMERALD:
   type:
   - '&7&oHulpbron'
 SYNTHETIC_SAPPHIRE:
-  description:
-  - '&fHierdie item kan in ''n werkbank'
-  - '&fgebruik word en tree op soos Lapis Lazuli'
   name: 'Sintetiese Saffier'
   type:
   - '&7&oHulpbron'

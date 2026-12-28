@@ -18,6 +18,7 @@ import javax.annotation.Nullable;
 import javax.annotation.ParametersAreNonnullByDefault;
 
 import org.apache.commons.lang.Validate;
+import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -27,9 +28,11 @@ import org.bukkit.World;
 import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.ItemFactory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.PotionMeta;
+import org.bukkit.inventory.meta.Repairable;
 import org.bukkit.potion.PotionData;
 import io.github.thebusybiscuit.slimefun5.utils.compatibility.PotionCompat;
 import io.github.thebusybiscuit.slimefun5.utils.compatibility.ItemMetaCompat;
@@ -377,7 +380,7 @@ public final class SlimefunUtils {
         } else if (itemMeta == null && sfitemMeta == null) {
             return true;
         } else if (itemMeta == null || sfitemMeta == null) {
-            return false;
+            return hasOnlyRepairCost(itemMeta == null ? sfitem : item);
         }
 
         return equalsItemMeta(itemMeta, sfitemMeta, checkLore);
@@ -423,6 +426,25 @@ public final class SlimefunUtils {
             return false;
         }
 
+        return hasSameBasePotion(itemMeta, sfitemMeta);
+    }
+
+    /** Whether nothing but the cost of its next repair sets an item apart from a new one, as after a repair in an anvil. */
+    private static boolean hasOnlyRepairCost(@Nonnull ItemStack item) {
+        ItemMeta meta = item.getItemMeta();
+
+        if (!(meta instanceof Repairable) || !((Repairable) meta).hasRepairCost()) {
+            return false;
+        }
+
+        ItemMeta withoutCost = meta.clone();
+        ((Repairable) withoutCost).setRepairCost(0);
+        ItemFactory items = Bukkit.getItemFactory();
+        return items.equals(withoutCost, items.getItemMeta(item.getType()));
+    }
+
+    /** Whether two potions are of the same kind, whatever else sets them apart. Anything else than two potions is. */
+    public static boolean hasSameBasePotion(@Nullable ItemMeta itemMeta, @Nullable ItemMeta sfitemMeta) {
         if (!(itemMeta instanceof PotionMeta) || !(sfitemMeta instanceof PotionMeta)) {
             return true;
         }

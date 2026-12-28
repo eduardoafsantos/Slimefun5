@@ -3904,9 +3904,6 @@ SYNTHETIC_EMERALD:
   type:
   - '&7&oمورد'
 SYNTHETIC_SAPPHIRE:
-  description:
-  - '&fيمكن استخدام هذا العنصر في'
-  - '&fمنضدة عمل ويتصرف مثل اللازورد'
   name: 'ياقوتة اصطناعية'
   type:
   - '&7&oمورد'

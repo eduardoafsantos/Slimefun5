@@ -3904,9 +3904,6 @@ SYNTHETIC_EMERALD:
   type:
   - '&7&oRåmaterial'
 SYNTHETIC_SAPPHIRE:
-  description:
-  - '&fDetta föremål kan användas i en'
-  - '&farbetsbänk och fungerar som Lapis Lazuli'
   name: 'Syntetisk Safir'
   type:
   - '&7&oRåmaterial'

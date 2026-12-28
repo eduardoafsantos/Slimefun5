@@ -3904,9 +3904,6 @@ SYNTHETIC_EMERALD:
   type:
   - '&7&oמשאב'
 SYNTHETIC_SAPPHIRE:
-  description:
-  - '&fפריט זה ניתן לשימוש ב'
-  - '&fשולחן עבודה ופועל כמו לפיס לזולי'
   name: 'ספיר סינתטי'
   type:
   - '&7&oמשאב'

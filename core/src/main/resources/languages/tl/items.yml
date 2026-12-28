@@ -3904,9 +3904,6 @@ SYNTHETIC_EMERALD:
   type:
   - '&7&oRekurso'
 SYNTHETIC_SAPPHIRE:
-  description:
-  - '&fMagagamit ang item na ito sa'
-  - '&fworkbench at kikilos tulad ng Lapis Lazuli'
   name: 'Sintetikong Sapphire'
   type:
   - '&7&oRekurso'

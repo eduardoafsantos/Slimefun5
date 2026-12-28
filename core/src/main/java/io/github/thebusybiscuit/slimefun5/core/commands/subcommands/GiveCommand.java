@@ -1,9 +1,12 @@
 package io.github.thebusybiscuit.slimefun5.core.commands.subcommands;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
+import javax.annotation.Nonnull;
 import javax.annotation.ParametersAreNonnullByDefault;
 
 import org.bukkit.command.CommandSender;
@@ -20,6 +23,9 @@ import io.github.thebusybiscuit.slimefun5.core.multiblocks.MultiBlockMachine;
 import io.github.thebusybiscuit.slimefun5.implementation.Slimefun;
 
 class GiveCommand extends SubCommand {
+
+    /** More stacks than a player can carry. */
+    private static final int MAX_STACKS = 64;
 
     private static final String PLACEHOLDER_PLAYER = "%player%";
     private static final String PLACEHOLDER_ITEM = "%item%";
@@ -66,7 +72,7 @@ class GiveCommand extends SubCommand {
             if (amount > 0) {
                 String givenName = Slimefun.getItemTranslationService().getName(p, sfItem);
                 Slimefun.getLocalization().sendMessage(p, "messages.given-item", true, msg -> msg.replace(PLACEHOLDER_ITEM, givenName).replace(PLACEHOLDER_AMOUNT, String.valueOf(amount)));
-                Map<Integer, ItemStack> excess = p.getInventory().addItem(CustomItemStack.create(sfItem.getItem(), amount));
+                Map<Integer, ItemStack> excess = p.getInventory().addItem(inStacks(sfItem.getItem(), amount));
                 if (Slimefun.getCfg().getBoolean("options.drop-excess-sf-give-items") && !excess.isEmpty()) {
                     for (ItemStack is : excess.values()) {
                         p.getWorld().dropItem(p.getLocation(), is);
@@ -78,6 +84,26 @@ class GiveCommand extends SubCommand {
                 Slimefun.getLocalization().sendMessage(sender, "messages.invalid-amount", true, msg -> msg.replace(PLACEHOLDER_AMOUNT, args[3]));
             }
         }
+    }
+
+    /**
+     * @implNote An inventory puts what it is given on one stack, even when the item cannot be stacked that high. What
+     *           goes beyond {@link #MAX_STACKS} fits no inventory, so it stays together instead of becoming a stack
+     *           per item.
+     */
+    @Nonnull
+    static ItemStack[] inStacks(@Nonnull ItemStack item, int amount) {
+        int stackSize = Math.max(1, item.getMaxStackSize());
+        List<ItemStack> stacks = new ArrayList<>();
+        int left = amount;
+
+        while (left > 0) {
+            int size = stacks.size() < MAX_STACKS ? Math.min(left, stackSize) : left;
+            stacks.add(CustomItemStack.create(item, size));
+            left -= size;
+        }
+
+        return stacks.toArray(new ItemStack[0]);
     }
 
     private int parseAmount(String[] args) {

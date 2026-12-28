@@ -49,6 +49,25 @@ class CraftingTableStandInTest extends DispenserMachineTestSetup {
         assertFills(weakness.clone(), weakness);
     }
 
+    /** Slimefun4 #4014 */
+    @Test
+    void aPotionThatOnlyCarriesATextFillsACellOfItsKind() {
+        ItemStack weakness = with(Material.POTION, meta -> ((PotionMeta) meta).setBasePotionType(PotionType.WEAKNESS));
+
+        assertFills(with(Material.POTION, meta -> {
+            ((PotionMeta) meta).setBasePotionType(PotionType.WEAKNESS);
+            meta.setLore(java.util.List.of("brewed by an addon"));
+        }), weakness);
+        assertRefuses(with(Material.POTION, meta -> {
+            ((PotionMeta) meta).setBasePotionType(PotionType.POISON);
+            meta.setLore(java.util.List.of("brewed by an addon"));
+        }), weakness);
+        assertRefuses(weakness, with(Material.POTION, meta -> {
+            ((PotionMeta) meta).setBasePotionType(PotionType.WEAKNESS);
+            meta.setLore(java.util.List.of("asked for"));
+        }));
+    }
+
     @Test
     void aWornRenamedOrEnchantedItemStillFillsAPlainCell() {
         ItemStack plain = new ItemStack(Material.IRON_PICKAXE);

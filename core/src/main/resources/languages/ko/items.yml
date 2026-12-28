@@ -3904,9 +3904,6 @@ SYNTHETIC_EMERALD:
   type:
   - '&7&o자원'
 SYNTHETIC_SAPPHIRE:
-  description:
-  - '&f이 아이템은 작업대에서'
-  - '&f청금석처럼 사용할 수 있습니다'
   name: '인조 사파이어'
   type:
   - '&7&o자원'

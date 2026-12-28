@@ -3904,9 +3904,6 @@ SYNTHETIC_EMERALD:
   type:
   - '&7&oKaynak'
 SYNTHETIC_SAPPHIRE:
-  description:
-  - '&fBu eşya bir üretim masasında'
-  - '&fkullanılabilir ve Lapis Lazuli gibi davranır'
   name: 'Sentetik Safir'
   type:
   - '&7&oKaynak'

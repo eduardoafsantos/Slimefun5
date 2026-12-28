@@ -1,5 +1,6 @@
 package io.github.thebusybiscuit.slimefun5.integrations;
 
+import java.util.Collection;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
@@ -92,14 +93,14 @@ class PlaceholderAPIIntegration extends PlaceholderExpansion {
 
             if (profile.isPresent()) {
                 Set<Research> set = profile.get().getResearches();
-                return String.valueOf(set.size());
+                return String.valueOf(countObtainable(set));
             } else if (p instanceof Player) {
                 Player player = (Player) p;                return getProfilePlaceholder(player);
             }
         }
 
         if (isPlaceholder(p, false, params, "researches_total_researches")) {
-            return String.valueOf(Slimefun.getRegistry().getResearches().size());
+            return String.valueOf(countObtainable(Slimefun.getRegistry().getResearches()));
         }
 
         if (isPlaceholder(p, true, params, "researches_percentage_researches_unlocked")) {
@@ -107,7 +108,7 @@ class PlaceholderAPIIntegration extends PlaceholderExpansion {
 
             if (profile.isPresent()) {
                 Set<Research> set = profile.get().getResearches();
-                return String.valueOf(Math.round(((set.size() * 100.0F) / Slimefun.getRegistry().getResearches().size()) * 100.0F) / 100.0F);
+                return String.valueOf(Math.round(((countObtainable(set) * 100.0F) / Math.max(1, countObtainable(Slimefun.getRegistry().getResearches()))) * 100.0F) / 100.0F);
             } else if (p instanceof Player) {
                 Player player = (Player) p;                return getProfilePlaceholder(player);
             }
@@ -136,6 +137,11 @@ class PlaceholderAPIIntegration extends PlaceholderExpansion {
         }
 
         return null;
+    }
+
+    /** How many researches still have an item to unlock, which is what the stats command counts too. */
+    private static long countObtainable(@Nonnull Collection<Research> researches) {
+        return researches.stream().filter(Research::hasEnabledItems).count();
     }
 
     @Nonnull

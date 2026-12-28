@@ -3,7 +3,9 @@ package io.github.thebusybiscuit.slimefun5.implementation.listeners.entity;
 import io.github.thebusybiscuit.slimefun5.utils.compatibility.EntityCompat;
 import io.github.thebusybiscuit.slimefun5.utils.compatibility.HandCompat;
 
-import java.util.Set;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 
 import javax.annotation.Nonnull;
@@ -81,7 +83,9 @@ public class PiglinListener implements Listener {
     @EventHandler
     public void onPiglinDropItem(EntityDropItemEvent e) {
         if (e.getEntity() instanceof Piglin) {
-            Set<ItemStack> drops = Slimefun.getRegistry().getBarteringDrops();
+            List<ItemStack> drops = new ArrayList<>(Slimefun.getRegistry().getBarteringDrops());
+            // The first drop to pass its chance wins, so a fixed order would favour the ones in front
+            Collections.shuffle(drops, ThreadLocalRandom.current());
 
             /*
              * NOTE: Getting a new random number each iteration because multiple items could have the same

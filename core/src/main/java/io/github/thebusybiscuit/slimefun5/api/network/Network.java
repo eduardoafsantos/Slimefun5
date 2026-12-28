@@ -174,6 +174,11 @@ public abstract class Network {
         }
     }
 
+    /** Whether this {@link Network} is in the given {@link World}. */
+    public boolean isIn(@Nonnull World world) {
+        return world.getUID().equals(worldId);
+    }
+
     private @Nullable NetworkComponent getCurrentClassification(@Nonnull Location l) {
         if (regulatorNodes.contains(l)) {
             return NetworkComponent.REGULATOR;

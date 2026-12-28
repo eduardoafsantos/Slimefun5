@@ -3904,9 +3904,6 @@ SYNTHETIC_EMERALD:
   type:
   - '&7&o資源'
 SYNTHETIC_SAPPHIRE:
-  description:
-  - '&f作業台でラピスラズリのように'
-  - '&f使用できる'
   name: '合成サファイア'
   type:
   - '&7&o資源'

@@ -346,6 +346,14 @@ tasks {
         include("**/CrucibleTest*")
         include("**/TestSoulboundListener*")
         include("**/TestCargoNodeListener*")
+        include("**/RepairedItemTest*")
+        include("**/GiveCommandTest*")
+        include("**/McMMORepairTest*")
+        include("**/HologramOwnerTest*")
+        include("**/RainbowArmorTaskTest*")
+        include("**/PiglinBarterTest*")
+        include("**/MiddleClickTest*")
+        include("**/WorldUnloadTest*")
     }
 
     processResources {

@@ -13,6 +13,7 @@ import javax.annotation.Nullable;
 import org.apache.commons.lang.Validate;
 import org.bukkit.Location;
 import org.bukkit.Server;
+import org.bukkit.World;
 
 import io.github.bakedlibs.dough.blocks.BlockPosition;
 import io.github.bakedlibs.dough.config.Config;
@@ -175,6 +176,12 @@ public class NetworkManager {
     public void unregisterNetwork(@Nonnull Network network) {
         Validate.notNull(network, "Cannot unregister a null Network");
         networks.remove(network);
+    }
+
+    /** Forgets every {@link Network} of a {@link World} that goes away. */
+    public void forgetWorld(@Nonnull World world) {
+        Validate.notNull(world, "World cannot be null");
+        networks.removeIf(network -> network.isIn(world));
     }
 
     /**

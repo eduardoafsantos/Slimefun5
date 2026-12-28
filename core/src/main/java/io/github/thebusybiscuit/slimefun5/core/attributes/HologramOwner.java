@@ -2,6 +2,8 @@ package io.github.thebusybiscuit.slimefun5.core.attributes;
 
 import javax.annotation.Nonnull;
 
+import me.mrCookieSlime.Slimefun.api.BlockStorage;
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.block.Block;
 import org.bukkit.util.Vector;
@@ -32,8 +34,19 @@ public interface HologramOwner extends ItemAttribute {
      *            The nametag for the hologram
      */
     default void updateHologram(@Nonnull Block b, @Nonnull String text) {
-        Location loc = b.getLocation().add(getHologramOffset(b));
-        Slimefun.getHologramsService().setHologramLabel(loc, ChatColors.color(text));
+        Runnable update = () -> {
+            // The block may have been broken since, and nothing would remove a hologram that is made after that
+            if (BlockStorage.hasBlockInfo(b) && !Slimefun.getTickerTask().isDeletedSoon(b.getLocation())) {
+                Location loc = b.getLocation().add(getHologramOffset(b));
+                Slimefun.getHologramsService().setHologramLabel(loc, ChatColors.color(text));
+            }
+        };
+
+        if (Bukkit.isPrimaryThread()) {
+            update.run();
+        } else {
+            Slimefun.runSync(update);
+        }
     }
 
     /**

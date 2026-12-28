@@ -3904,9 +3904,6 @@ SYNTHETIC_EMERALD:
   type:
   - '&7&oRisorsa'
 SYNTHETIC_SAPPHIRE:
-  description:
-  - '&fQuesto oggetto può essere usato in un'
-  - '&fbanco da lavoro e si comporta come il Lapislazzuli'
   name: 'Zaffiro Sintetico'
   type:
   - '&7&oRisorsa'

@@ -83,6 +83,7 @@ android:
   stopped: '&7Seu Android pausou o script.'
 anvil:
   mcmmo-salvaging: '&4Você não pode reciclar itens do Slimefun!'
+  mcmmo-repair: '&4Você não pode reparar com itens do Slimefun!'
   not-working: '&4Você não pode usar os itens do Slimefun em uma bigorna!'
 backpack:
   already-open: '&cEsta mochila já está aberta em outro lugar!'

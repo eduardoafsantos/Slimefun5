@@ -3904,9 +3904,6 @@ SYNTHETIC_EMERALD:
   type:
   - '&7&oRecurso'
 SYNTHETIC_SAPPHIRE:
-  description:
-  - '&fEste item pode ser usado numa'
-  - '&fbancada de trabalho e comporta-se como Lápis-lazúli'
   name: 'Safira Sintética'
   type:
   - '&7&oRecurso'

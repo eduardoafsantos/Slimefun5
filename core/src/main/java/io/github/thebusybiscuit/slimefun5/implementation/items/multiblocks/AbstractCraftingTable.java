@@ -20,6 +20,8 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemFactory;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.inventory.meta.PotionMeta;
 import org.bukkit.util.Vector;
 
 import io.github.bakedlibs.dough.common.CommonPatterns;
@@ -148,7 +150,18 @@ public abstract class AbstractCraftingTable extends MultiBlockMachine {
         }
 
         boolean isAccepted = isSameWoodForm(slot.getType().name(), cell.getType().name()) || slot.getType() == cell.getType() && isSameOrPlainVariant(slot, cell);
-        return isAccepted && asksForNothingSpecial(cell);
+        return isAccepted && (asksForNothingSpecial(cell) || isSamePlainPotion(slot, cell));
+    }
+
+    /** Whether the cell asks for a kind of potion and nothing more, and the slot holds that kind. */
+    private static boolean isSamePlainPotion(ItemStack slot, ItemStack cell) {
+        ItemMeta wanted = cell.getItemMeta();
+
+        if (!(wanted instanceof PotionMeta) || wanted.hasDisplayName() || wanted.hasLore() || ((PotionMeta) wanted).hasCustomEffects()) {
+            return false;
+        }
+
+        return SlimefunUtils.hasSameBasePotion(slot.getItemMeta(), wanted);
     }
 
     /** Whether a cell's item is no different from a new one of its material. */

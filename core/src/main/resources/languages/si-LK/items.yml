@@ -3904,9 +3904,6 @@ SYNTHETIC_EMERALD:
   type:
   - '&7&oසම්පත'
 SYNTHETIC_SAPPHIRE:
-  description:
-  - '&fමෙම අයිතමය වැඩ මේසයේ භාවිත'
-  - '&fකළ හැකි අතර ලැපිස් ලසූලි සේ ක්‍රියා කරයි'
   name: 'කෘත්‍රිම නිල් මැණික'
   type:
   - '&7&oසම්පත'

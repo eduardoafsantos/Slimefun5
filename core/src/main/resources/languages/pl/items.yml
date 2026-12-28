@@ -3904,9 +3904,6 @@ SYNTHETIC_EMERALD:
   type:
   - '&7&oSurowiec'
 SYNTHETIC_SAPPHIRE:
-  description:
-  - '&fTen przedmiot można użyć'
-  - '&fw stole rzemieślniczym, gdzie zachowuje się jak Lapis Lazuli'
   name: 'Syntetyczny Szafir'
   type:
   - '&7&oSurowiec'

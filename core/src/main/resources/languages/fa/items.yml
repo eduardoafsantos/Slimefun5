@@ -3904,9 +3904,6 @@ SYNTHETIC_EMERALD:
   type:
   - '&7&oمنبع'
 SYNTHETIC_SAPPHIRE:
-  description:
-  - '&fاین آیتم در میز کار قابل استفاده'
-  - '&fاست و مثل لاجورد عمل می‌کند'
   name: 'یاقوت کبود مصنوعی'
   type:
   - '&7&oمنبع'

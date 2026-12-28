@@ -52,6 +52,9 @@ public class CargoNet extends AbstractItemNetwork implements HologramOwner {
     private final Set<Location> outputNodes = new HashSet<>();
 
     protected final Map<Location, Integer> roundRobin = new HashMap<>();
+
+    /** The slot an input node goes on from when nothing takes the first item of its target. */
+    final Map<Location, Integer> nextSlots = new HashMap<>();
     private final Set<Location> reportedFaults = new HashSet<>();
     private int tickDelayThreshold = 0;
 

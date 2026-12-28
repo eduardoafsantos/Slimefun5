@@ -3904,9 +3904,6 @@ SYNTHETIC_EMERALD:
   type:
   - '&7&oResurs'
 SYNTHETIC_SAPPHIRE:
-  description:
-  - '&fOvaj se predmet može koristiti u'
-  - '&fradnom stolu i ponaša se kao lapis lazuli'
   name: 'Sintetički safir'
   type:
   - '&7&oResurs'

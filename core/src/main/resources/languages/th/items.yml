@@ -3904,9 +3904,6 @@ SYNTHETIC_EMERALD:
   type:
   - '&7&oทรัพยากร'
 SYNTHETIC_SAPPHIRE:
-  description:
-  - '&fไอเทมนี้สามารถใช้ใน'
-  - '&fโต๊ะคราฟ และทำตัวเหมือน Lapis Lazuli'
   name: 'ไพลินสังเคราะห์'
   type:
   - '&7&oทรัพยากร'

@@ -3904,9 +3904,6 @@ SYNTHETIC_EMERALD:
   type:
   - '&7&oResurssi'
 SYNTHETIC_SAPPHIRE:
-  description:
-  - '&fTätä esinettä voi käyttää'
-  - '&ftyöpöydällä, ja se toimii kuin lapislatsuli'
   name: 'Synteettinen Safiiri'
   type:
   - '&7&oResurssi'

@@ -2,10 +2,12 @@ package io.github.thebusybiscuit.slimefun5.core.networks.cargo;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import org.bukkit.Location;
@@ -49,6 +51,7 @@ class CargoFaultTest {
     private boolean failingSlots;
     private boolean failingChange;
     private boolean failingPutBack;
+    private final Set<Material> refused = EnumSet.noneOf(Material.class);
 
     @BeforeEach
     void setUp() {
@@ -152,6 +155,33 @@ class CargoFaultTest {
         assertAmounts(1, 1, 0);
     }
 
+    /** Slimefun4 #121 */
+    @Test
+    void itemsNothingTakesDoNotBlockTheOnesBehindThem() {
+        ItemStack dirt = new ItemStack(Material.DIRT, 5);
+        ItemStack stone = new ItemStack(Material.STONE, 6);
+        BlockStorage.getInventory(source).replaceExistingItem(SLOT - 2, dirt.clone(), false);
+        BlockStorage.getInventory(source).replaceExistingItem(SLOT - 1, stone.clone(), false);
+        refused.add(Material.DIRT);
+        refused.add(Material.STONE);
+
+        route(2);
+
+        assertAmounts(0, 7, 0);
+        Assertions.assertEquals(dirt, BlockStorage.getInventory(source).getItemInSlot(SLOT - 2));
+        Assertions.assertEquals(stone, BlockStorage.getInventory(source).getItemInSlot(SLOT - 1));
+    }
+
+    @Test
+    void theFirstItemStillGoesFirst() {
+        BlockStorage.getInventory(source).replaceExistingItem(SLOT - 2, new ItemStack(Material.DIRT, 5), false);
+
+        route(1);
+
+        Assertions.assertEquals(Material.DIRT, BlockStorage.getInventory(target).getItemInSlot(SLOT).getType());
+        Assertions.assertEquals(7, amountIn(source));
+    }
+
     @Test
     void equalItemsAreStillMerged() {
         BlockStorage.getInventory(source).replaceExistingItem(SLOT, head("Alice"), false);
@@ -204,7 +234,7 @@ class CargoFaultTest {
         return block;
     }
 
-    private static final class TestNet extends CargoNet {
+    private final class TestNet extends CargoNet {
 
         private final Map<Location, Block> attached;
 
@@ -220,11 +250,12 @@ class CargoFaultTest {
 
         @Override
         protected ItemFilter getItemFilter(Block node) {
+            boolean isOutput = attached.get(node.getLocation()) == target;
             return new ItemFilter(node) {
 
                 @Override
                 public boolean test(ItemStack item) {
-                    return item != null;
+                    return item != null && !(isOutput && refused.contains(item.getType()));
                 }
             };
         }
@@ -255,7 +286,7 @@ class CargoFaultTest {
                 throw new NoSuchMethodError("NewCore.something");
             }
 
-            return new int[] { SLOT };
+            return isTarget ? new int[] { SLOT } : new int[] { SLOT - 2, SLOT - 1, SLOT };
         }
 
         @Override

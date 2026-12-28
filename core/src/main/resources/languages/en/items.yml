@@ -3909,9 +3909,6 @@ SYNTHETIC_EMERALD:
   type:
   - '&7&oResource'
 SYNTHETIC_SAPPHIRE:
-  description:
-  - '&fThis item can be used in a'
-  - '&fworkbench and acts like Lapis Lazuli'
   name: 'Synthetic Sapphire'
   type:
   - '&7&oResource'

@@ -3904,9 +3904,6 @@ SYNTHETIC_EMERALD:
   type:
   - '&7&oРесурс'
 SYNTHETIC_SAPPHIRE:
-  description:
-  - '&fЦей предмет можна використати в'
-  - '&fверстаку, він діє як лазурит'
   name: 'Синтетичний сапфір'
   type:
   - '&7&oРесурс'

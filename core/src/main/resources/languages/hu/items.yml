@@ -3904,9 +3904,6 @@ SYNTHETIC_EMERALD:
   type:
   - '&7&oNyersanyag'
 SYNTHETIC_SAPPHIRE:
-  description:
-  - '&fEz a tárgy használható egy'
-  - '&fmunkapadban, és úgy viselkedik, mint a lazúrkő'
   name: 'Mesterséges zafír'
   type:
   - '&7&oNyersanyag'

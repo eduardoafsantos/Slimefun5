@@ -51,7 +51,8 @@ public class MiddleClickListener implements Listener {
             Block b = (Block) ReflectionCompat.invoke(player, "getTargetBlockExact", 5);
 
             // Fixes: #3483
-            if (b == null || !isActualMiddleClick(e, b)) {
+            // A cursor that is a Slimefun item already was copied inside the inventory, a picked block never is one
+            if (b == null || !isActualMiddleClick(e, b) || SlimefunItem.getByItem(e.getCursor()) != null) {
                 return;
             }
 

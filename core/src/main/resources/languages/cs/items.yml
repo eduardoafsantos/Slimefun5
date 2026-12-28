@@ -3904,9 +3904,6 @@ SYNTHETIC_EMERALD:
   type:
   - '&7&oSurovina'
 SYNTHETIC_SAPPHIRE:
-  description:
-  - '&fTento předmět lze použít ve'
-  - '&fpracovním stole a chová se jako lazurit'
   name: 'Syntetický safír'
   type:
   - '&7&oSurovina'

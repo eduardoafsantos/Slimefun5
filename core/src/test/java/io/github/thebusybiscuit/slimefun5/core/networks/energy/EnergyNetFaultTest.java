@@ -89,6 +89,35 @@ class EnergyNetFaultTest {
         Assertions.assertEquals(SlimefunItems.ENERGY_REGULATOR.getItemId(), BlockStorage.checkID(world.getBlockAt(0, 64, 0)));
     }
 
+    /** Slimefun4 #3260 */
+    @Test
+    void aGeneratorBetweenTwoNetworksWorksForOne() {
+        new Component("GOOD", EnergyNetComponentType.CONSUMER, () -> 1000).register(Slimefun.instance());
+        Location first = place(SlimefunItems.ENERGY_REGULATOR.getItemId(), 0).getLocation();
+        place(SlimefunItems.ENERGY_REGULATOR.getItemId(), 12);
+        place("GENERATOR", 6);
+        Location near = place("GOOD", 1).getLocation();
+        Location far = place("GOOD", 13).getLocation();
+        EnergyNetComponent consumer = (EnergyNetComponent) SlimefunItem.getById("GOOD");
+
+        tick(4);
+        Assertions.assertEquals(2, Slimefun.getNetworkManager().getNetworkList().size());
+        generatorTicks = 0;
+        int before = consumer.getCharge(near) + consumer.getCharge(far);
+        tick(5);
+
+        Assertions.assertEquals(5, generatorTicks);
+        Assertions.assertEquals(50, consumer.getCharge(near) + consumer.getCharge(far) - before);
+
+        Slimefun.getNetworkManager().updateAllNetworks(first);
+        BlockStorage.clearBlockInfo(first);
+        tick(1);
+        generatorTicks = 0;
+        tick(5);
+
+        Assertions.assertEquals(5, generatorTicks, "the network that is left takes over");
+    }
+
     private void tick(int times) {
         for (int i = 0; i < times; i++) {
             Slimefun.getTickerTask().run();

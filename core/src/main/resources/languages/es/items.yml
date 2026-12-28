@@ -3904,9 +3904,6 @@ SYNTHETIC_EMERALD:
   type:
   - '&7&oRecurso'
 SYNTHETIC_SAPPHIRE:
-  description:
-  - '&fEste objeto se puede usar en una'
-  - '&fmesa de trabajo y actúa como lapislázuli'
   name: 'Zafiro sintético'
   type:
   - '&7&oRecurso'

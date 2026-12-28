@@ -3904,9 +3904,6 @@ SYNTHETIC_EMERALD:
   type:
   - '&7&oSumber'
 SYNTHETIC_SAPPHIRE:
-  description:
-  - '&fItem ini boleh digunakan dalam'
-  - '&fmeja kerja dan bertindak seperti Lapis Lazuli'
   name: 'Nilam Sintetik'
   type:
   - '&7&oSumber'

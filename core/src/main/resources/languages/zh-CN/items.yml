@@ -3904,9 +3904,6 @@ SYNTHETIC_EMERALD:
   type:
   - '&7&o资源'
 SYNTHETIC_SAPPHIRE:
-  description:
-  - '&f此物品可以在'
-  - '&f工作台中当作青金石使用'
   name: '合成蓝宝石'
   type:
   - '&7&o资源'

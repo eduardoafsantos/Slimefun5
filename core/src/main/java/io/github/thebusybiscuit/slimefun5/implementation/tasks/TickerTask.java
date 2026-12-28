@@ -384,6 +384,29 @@ public class TickerTask implements Runnable {
     }
 
     /**
+     * Carries out what is still queued for a {@link World}, so that its data can be saved without a block that was
+     * already broken or moved away.
+     *
+     * @param world
+     *            The {@link World} that is about to be saved for the last time
+     */
+    public void finishWorld(@Nonnull World world) {
+        Validate.notNull(world, "World cannot be null!");
+
+        deletionQueue.forEach((l, destroy) -> {
+            if (isIn(l, world) && deletionQueue.remove(l, destroy)) {
+                BlockStorage.deleteLocationInfoUnsafely(l, destroy);
+            }
+        });
+
+        movingQueue.forEach((from, to) -> {
+            if (isIn(from, world) && movingQueue.remove(from, to)) {
+                BlockStorage.moveLocationInfoUnsafely(from, to);
+            }
+        });
+    }
+
+    /**
      * Drops every ticking, moving and queued-for-deletion {@link Location} of a {@link World} whose block data
      * is about to go away, since a queued deletion in a world without block data throws on every tick.
      *

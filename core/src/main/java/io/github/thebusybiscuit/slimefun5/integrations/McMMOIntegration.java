@@ -32,6 +32,7 @@ import io.github.thebusybiscuit.slimefun5.utils.compatibility.ReflectionCompat;
 class McMMOIntegration implements Listener {
 
     private static final String SALVAGE_EVENT = "com.gmail.nossr50.events.skills.salvage.McMMOPlayerSalvageCheckEvent";
+    private static final String REPAIR_EVENT = "com.gmail.nossr50.events.skills.repair.McMMOPlayerRepairCheckEvent";
     private static final String MCMMO_CLASS = "com.gmail.nossr50.mcMMO";
     private static final String SKILL_UTILS_CLASS = "com.gmail.nossr50.util.skills.SkillUtils";
 
@@ -52,6 +53,14 @@ class McMMOIntegration implements Listener {
         } catch (ClassNotFoundException e) {
             // mcMMO without the salvage skill - nothing to hook.
             Slimefun.logger().info("mcMMO salvage event not present; skipping that hook.");
+        }
+
+        try {
+            Class<? extends Event> repairEvent = Class.forName(REPAIR_EVENT).asSubclass(Event.class);
+            EventExecutor executor = (listener, event) -> onItemRepair(event);
+            plugin.getServer().getPluginManager().registerEvent(repairEvent, this, EventPriority.NORMAL, executor, plugin);
+        } catch (ClassNotFoundException e) {
+            Slimefun.logger().info("mcMMO repair event not present; skipping that hook.");
         }
     }
 
@@ -85,6 +94,22 @@ class McMMOIntegration implements Listener {
 
             if (player instanceof Player) {
                 Slimefun.getLocalization().sendMessage((Player) player, "anvil.mcmmo-salvaging");
+            }
+        }
+    }
+
+    /** Keeps Slimefun items from being used up as the material of a repair, or from being repaired. */
+    void onItemRepair(@Nonnull Object event) {
+        Object repaired = ReflectionCompat.invoke(event, "getRepairedObject");
+        Object material = ReflectionCompat.invoke(event, "getRepairMaterial");
+        boolean isAllowed = (!(repaired instanceof ItemStack) || isSalvageable((ItemStack) repaired)) && (!(material instanceof ItemStack) || isSalvageable((ItemStack) material));
+
+        if (!isAllowed) {
+            ReflectionCompat.invoke(event, "setCancelled", true);
+            Object player = ReflectionCompat.invoke(event, "getPlayer");
+
+            if (player instanceof Player) {
+                Slimefun.getLocalization().sendMessage((Player) player, "anvil.mcmmo-repair");
             }
         }
     }

@@ -198,15 +198,23 @@ final class CargoUtils {
         return null;
     }
 
+    /**
+     * Takes the first item a node may take out of its target.
+     *
+     * @param from
+     *            The first slot to look at
+     * @param except
+     *            An item to leave where it is, with everything like it, or {@code null}
+     */
     @Nullable
-    static ItemStackAndInteger withdraw(AbstractItemNetwork network, Map<Location, Inventory> inventories, Block node, Block target) {
+    static ItemStackAndInteger withdraw(AbstractItemNetwork network, Map<Location, Inventory> inventories, Block node, Block target, int from, @Nullable ItemStack except) {
         DirtyChestMenu menu = getChestMenu(target);
 
         if (menu != null) {
             for (int slot : menu.getPreset().getSlotsAccessedByItemTransport(menu, ItemTransportFlow.WITHDRAW, null)) {
                 ItemStack is = menu.getItemInSlot(slot);
 
-                if (matchesFilter(network, node, is)) {
+                if (slot >= from && !isExcept(is, except) && matchesFilter(network, node, is)) {
                     menu.replaceExistingItem(slot, null);
                     return new ItemStackAndInteger(is, slot);
                 }
@@ -215,7 +223,7 @@ final class CargoUtils {
             Inventory inventory = inventories.get(target.getLocation());
 
             if (inventory != null) {
-                return withdrawFromVanillaInventory(network, node, inventory);
+                return withdrawFromVanillaInventory(network, node, inventory, from, except);
             }
 
             BlockState state = PaperLib.getBlockState(target, false).getState();
@@ -223,24 +231,28 @@ final class CargoUtils {
             if (state instanceof InventoryHolder) {
                 InventoryHolder inventoryHolder = (InventoryHolder) state;                inventory = inventoryHolder.getInventory();
                 inventories.put(target.getLocation(), inventory);
-                return withdrawFromVanillaInventory(network, node, inventory);
+                return withdrawFromVanillaInventory(network, node, inventory, from, except);
             }
         }
 
         return null;
     }
 
+    private static boolean isExcept(@Nullable ItemStack item, @Nullable ItemStack except) {
+        return except != null && except.isSimilar(item);
+    }
+
     @Nullable
-    private static ItemStackAndInteger withdrawFromVanillaInventory(AbstractItemNetwork network, Block node, Inventory inv) {
+    private static ItemStackAndInteger withdrawFromVanillaInventory(AbstractItemNetwork network, Block node, Inventory inv, int from, @Nullable ItemStack except) {
         ItemStack[] contents = inv.getContents();
         int[] range = getOutputSlotRange(inv);
         int minSlot = range[0];
         int maxSlot = range[1];
 
-        for (int slot = minSlot; slot < maxSlot; slot++) {
+        for (int slot = Math.max(minSlot, from); slot < maxSlot; slot++) {
             ItemStack item = contents[slot];
 
-            if (matchesFilter(network, node, item)) {
+            if (!isExcept(item, except) && matchesFilter(network, node, item)) {
                 inv.setItem(slot, null);
                 return new ItemStackAndInteger(item, slot);
             }

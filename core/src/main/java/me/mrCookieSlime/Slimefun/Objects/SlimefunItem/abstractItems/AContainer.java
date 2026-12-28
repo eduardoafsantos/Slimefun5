@@ -343,7 +343,7 @@ public abstract class AContainer extends SlimefunItem implements InventoryBlock,
         List<ItemStack> displayRecipes = new ArrayList<>(recipes.size() * 2);
 
         for (MachineRecipe recipe : recipes) {
-            if (recipe.getInput().length != 1) {
+            if (recipe.getInput().length != 1 || makesDisabledItem(recipe)) {
                 continue;
             }
 
@@ -555,12 +555,24 @@ public abstract class AContainer extends SlimefunItem implements InventoryBlock,
         for (MachineRecipe recipe : recipes) {
             RecipeMatch match = match(inventory, recipe);
 
-            if (match != null) {
+            if (match != null && !makesDisabledItem(recipe)) {
                 return match;
             }
         }
 
         return null;
+    }
+
+    private static boolean makesDisabledItem(@Nonnull MachineRecipe recipe) {
+        for (ItemStack output : recipe.getOutput()) {
+            SlimefunItem item = SlimefunItem.getByItem(output);
+
+            if (item != null && item.isDisabled()) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

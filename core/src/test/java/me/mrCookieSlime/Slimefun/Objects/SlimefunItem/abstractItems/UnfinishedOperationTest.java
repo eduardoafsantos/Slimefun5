@@ -17,6 +17,7 @@ import org.mockbukkit.mockbukkit.ServerMock;
 import org.mockbukkit.mockbukkit.world.WorldMock;
 
 import io.github.thebusybiscuit.slimefun5.api.items.ItemGroup;
+import io.github.thebusybiscuit.slimefun5.api.items.SlimefunItem;
 import io.github.thebusybiscuit.slimefun5.api.items.SlimefunItemStack;
 import io.github.thebusybiscuit.slimefun5.api.recipes.RecipeType;
 import io.github.thebusybiscuit.slimefun5.implementation.Slimefun;
@@ -132,6 +133,36 @@ class UnfinishedOperationTest {
 
         Assertions.assertEquals(2, amountIn(FIRST_INPUT));
         Assertions.assertEquals(1, amountIn(FIRST_OUTPUT));
+    }
+
+    /** Slimefun4 #4333 */
+    @Test
+    void aMachineDoesNotMakeADisabledItem() {
+        SlimefunItem enabled = output("MADE_ENABLED", true);
+        SlimefunItem disabled = output("MADE_DISABLED", false);
+        machine.registerRecipe(10, new ItemStack[] { new ItemStack(Material.APPLE) }, new ItemStack[] { disabled.getItem().clone() });
+        machine.registerRecipe(10, new ItemStack[] { new ItemStack(Material.BREAD) }, new ItemStack[] { enabled.getItem().clone() });
+        menu().replaceExistingItem(FIRST_INPUT, new ItemStack(Material.APPLE, 3));
+        menu().replaceExistingItem(SECOND_INPUT, null);
+
+        tick(3);
+
+        Assertions.assertEquals(3, amountIn(FIRST_INPUT));
+        Assertions.assertNull(machine.getMachineProcessor().getOperation(block));
+        Assertions.assertFalse(machine.getDisplayRecipes().contains(disabled.getItem()));
+
+        menu().replaceExistingItem(FIRST_INPUT, new ItemStack(Material.BREAD, 3));
+        tick(3);
+
+        Assertions.assertEquals(2, amountIn(FIRST_INPUT));
+        Assertions.assertTrue(machine.getDisplayRecipes().contains(enabled.getItem()));
+    }
+
+    private static SlimefunItem output(String id, boolean isEnabled) {
+        Slimefun.getItemCfg().setValue(id + ".enabled", isEnabled);
+        SlimefunItem item = new SlimefunItem(new ItemGroup(new NamespacedKey(Slimefun.instance(), id.toLowerCase(java.util.Locale.ROOT)), new ItemStack(Material.STONE)), new SlimefunItemStack(id, Material.PAPER), RecipeType.NULL, new ItemStack[9]);
+        item.register(Slimefun.instance());
+        return item;
     }
 
     private void tick(int times) {

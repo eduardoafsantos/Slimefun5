@@ -6,6 +6,7 @@ import javax.annotation.Nonnull;
 
 import org.bukkit.World;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.world.WorldLoadEvent;
 import org.bukkit.event.world.WorldUnloadEvent;
@@ -44,15 +45,20 @@ public class WorldListener implements Listener {
         return Sandbox.covers(null, world);
     }
 
-    @EventHandler
+    /** @implNote Last of all, since another plugin may keep the world, which must not lose its block data then. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onWorldUnload(WorldUnloadEvent e) {
         BlockStorage storage = BlockStorage.getStorage(e.getWorld());
 
         if (storage != null) {
+            Slimefun.getTickerTask().finishWorld(e.getWorld());
+            Slimefun.getTickerTask().forgetWorld(e.getWorld());
             storage.saveAndRemove();
         } else if (!loader.forget(e.getWorld())) {
             Slimefun.logger().log(Level.SEVERE, "Could not save Slimefun Blocks for World \"{0}\"", e.getWorld().getName());
         }
+
+        Slimefun.getNetworkManager().forgetWorld(e.getWorld());
     }
 
 }

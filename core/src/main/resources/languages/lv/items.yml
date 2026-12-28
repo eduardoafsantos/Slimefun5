@@ -3904,9 +3904,6 @@ SYNTHETIC_EMERALD:
   type:
   - '&7&oResurss'
 SYNTHETIC_SAPPHIRE:
-  description:
-  - '&fŠo priekšmetu var izmantot'
-  - '&fdarbagaldā, un tas darbojas kā lazurīts'
   name: 'Sintētiskais safīrs'
   type:
   - '&7&oResurss'

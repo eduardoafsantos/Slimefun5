@@ -100,23 +100,57 @@ class CargoNetworkTask implements Runnable {
 
     @ParametersAreNonnullByDefault
     private void routeItems(Location inputNode, Block inputTarget, int frequency, Map<Integer, List<Location>> outputNodes) {
-        ItemStackAndInteger slot = CargoUtils.withdraw(network, inventories, inputNode.getBlock(), inputTarget);
+        List<Location> destinations = outputNodes.get(frequency);
 
-        if (slot == null) {
+        if (destinations == null) {
             return;
         }
 
-        ItemStack stack = slot.getItem();
-        int previousSlot = slot.getInt();
-        List<Location> destinations = outputNodes.get(frequency);
+        ItemStackAndInteger first = CargoUtils.withdraw(network, inventories, inputNode.getBlock(), inputTarget, 0, null);
 
-        if (destinations != null) {
-            stack = distributeItem(stack, inputNode, destinations);
+        if (first == null) {
+            return;
         }
+
+        ItemStack refused = first.getItem().clone();
+
+        if (!routeItem(inputNode, inputTarget, first, destinations)) {
+            routeAnotherItem(inputNode, inputTarget, destinations, refused);
+        }
+    }
+
+    /**
+     * Tries one more item after nothing took the first one, or that would block all others behind it.
+     *
+     * @implNote One further slot per run keeps a full chest of refused items cheap. The slot is kept while its items
+     *           move, and is the next one otherwise, so every slot gets its turn.
+     */
+    @ParametersAreNonnullByDefault
+    private void routeAnotherItem(Location inputNode, Block inputTarget, List<Location> destinations, ItemStack refused) {
+        int from = network.nextSlots.getOrDefault(inputNode, 0);
+        ItemStackAndInteger next = CargoUtils.withdraw(network, inventories, inputNode.getBlock(), inputTarget, from, refused);
+
+        if (next == null) {
+            network.nextSlots.remove(inputNode);
+        } else {
+            boolean hasMoved = routeItem(inputNode, inputTarget, next, destinations);
+            network.nextSlots.put(inputNode, hasMoved ? next.getInt() : next.getInt() + 1);
+        }
+    }
+
+    /** @return whether any of the item was taken, what was not is put back */
+    @ParametersAreNonnullByDefault
+    private boolean routeItem(Location inputNode, Block inputTarget, ItemStackAndInteger slot, List<Location> destinations) {
+        ItemStack stack = slot.getItem();
+        int amount = stack.getAmount();
+        int previousSlot = slot.getInt();
+        stack = distributeItem(stack, inputNode, destinations);
 
         if (stack != null) {
             putBack(inputTarget, previousSlot, stack);
         }
+
+        return stack == null || stack.getAmount() != amount;
     }
 
     @ParametersAreNonnullByDefault

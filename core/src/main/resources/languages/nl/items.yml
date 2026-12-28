@@ -3904,9 +3904,6 @@ SYNTHETIC_EMERALD:
   type:
   - '&7&oGrondstof'
 SYNTHETIC_SAPPHIRE:
-  description:
-  - '&fDit item kan gebruikt worden in een'
-  - '&fwerkbank en gedraagt zich als lapis lazuli'
   name: 'Synthetische Saffier'
   type:
   - '&7&oGrondstof'

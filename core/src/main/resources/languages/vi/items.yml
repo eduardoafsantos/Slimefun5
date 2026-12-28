@@ -3904,9 +3904,6 @@ SYNTHETIC_EMERALD:
   type:
   - '&7&oTài Nguyên'
 SYNTHETIC_SAPPHIRE:
-  description:
-  - '&fVật phẩm này có thể được dùng trong một'
-  - '&fbàn chế tạo và hoạt động như Lưu Ly'
   name: 'Lam Ngọc Nhân Tạo'
   type:
   - '&7&oTài Nguyên'

@@ -163,6 +163,11 @@ public class HologramsService {
         }
 
         if (hologram == null && createIfNoneExists) {
+            if (Boolean.FALSE.equals(ReflectionCompat.invoke(loc.getChunk(), "isEntitiesLoaded"))) {
+                // From 1.17 entities load after their chunk, so the one we look for may still be on its way
+                return null;
+            }
+
             // Spawn a new ArmorStand
             ArmorStand armorstand = (ArmorStand) loc.getWorld().spawnEntity(loc, EntityType.ARMOR_STAND);
 

@@ -3904,9 +3904,6 @@ SYNTHETIC_EMERALD:
   type:
   - '&7&oSumber Daya'
 SYNTHETIC_SAPPHIRE:
-  description:
-  - '&fBarang ini dapat digunakan di'
-  - '&fmeja kerajinan dan berfungsi seperti Lapis Lazuli'
   name: 'Safir Sintetis'
   type:
   - '&7&oSumber Daya'

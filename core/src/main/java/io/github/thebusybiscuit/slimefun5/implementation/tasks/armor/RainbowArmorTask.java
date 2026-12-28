@@ -35,7 +35,7 @@ public class RainbowArmorTask extends AbstractArmorTask {
                 HashedArmorpiece armorPiece = profile.getArmor()[i];
 
                 armorPiece.getItem().ifPresent(sfArmorPiece -> {
-                    if (sfArmorPiece instanceof RainbowArmorPiece && ((RainbowArmorPiece) sfArmorPiece).canUse(p, true)) {
+                    if (sfArmorPiece instanceof RainbowArmorPiece && sfArmorPiece.isItem(item) && ((RainbowArmorPiece) sfArmorPiece).canUse(p, true)) {
                         RainbowArmorPiece rainbowArmorPiece = (RainbowArmorPiece) sfArmorPiece;                        updateRainbowArmor(item, rainbowArmorPiece);
                     }
                 });

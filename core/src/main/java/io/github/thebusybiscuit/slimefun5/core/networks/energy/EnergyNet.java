@@ -1,11 +1,14 @@
 package io.github.thebusybiscuit.slimefun5.core.networks.energy;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.BiConsumer;
@@ -49,10 +52,16 @@ public class EnergyNet extends Network implements HologramOwner {
 
     private static final int RANGE = 6;
 
+    /** After how many nanoseconds without a tick a network no longer counts as working. */
+    private static final long IDLE_AFTER = TimeUnit.SECONDS.toNanos(10);
+
     private final Map<Location, EnergyNetProvider> generators = new HashMap<>();
     private final Map<Location, EnergyNetComponent> capacitors = new HashMap<>();
     private final Map<Location, EnergyNetComponent> consumers = new HashMap<>();
     private final Set<Location> reportedFaults = new HashSet<>();
+
+    /** When this network last ticked, in {@link System#nanoTime()}, or {@code null} if it never did. */
+    private Long lastTick;
 
     protected EnergyNet(@Nonnull Location l) {
         super(Slimefun.getNetworkManager(), l);
@@ -159,6 +168,7 @@ public class EnergyNet extends Network implements HologramOwner {
         }
 
         super.tick();
+        lastTick = System.nanoTime();
 
         if (connectorNodes.isEmpty() && terminusNodes.isEmpty()) {
             updateHologram(b, "&4No Energy Network found");
@@ -199,7 +209,50 @@ public class EnergyNet extends Network implements HologramOwner {
 
     private void storeRemainingEnergy(@Nonnull EnergySupply supply) {
         forEachWorking(capacitors, (loc, component) -> component.setCharge(loc, supply.take(component.getCapacity())));
-        forEachWorking(generators, (loc, component) -> component.setCharge(loc, supply.take(component.getCapacity())));
+        List<EnergyNet> earlier = getEarlierNetworks();
+
+        forEachWorking(generators, (loc, component) -> {
+            if (!isServedBy(earlier, loc)) {
+                component.setCharge(loc, supply.take(component.getCapacity()));
+            }
+        });
+    }
+
+    /**
+     * The networks that come before this one when a generator is within reach of both.
+     *
+     * @implNote A generator works for one network only, since asking it for its output runs it: every further
+     *           network would get the same energy again. One that does not tick, as its chunk is not loaded, does not
+     *           keep a generator from the others.
+     */
+    @Nonnull
+    private List<EnergyNet> getEarlierNetworks() {
+        List<EnergyNet> earlier = new ArrayList<>();
+        long now = System.nanoTime();
+
+        for (Network network : Slimefun.getNetworkManager().getNetworkList()) {
+            if (network == this) {
+                break;
+            } else if (network instanceof EnergyNet) {
+                EnergyNet other = (EnergyNet) network;
+
+                if (other.lastTick != null && now - other.lastTick < IDLE_AFTER && other.isIn(regulator.getWorld())) {
+                    earlier.add(other);
+                }
+            }
+        }
+
+        return earlier;
+    }
+
+    private static boolean isServedBy(@Nonnull List<EnergyNet> networks, @Nonnull Location generator) {
+        for (EnergyNet network : networks) {
+            if (network.generators.containsKey(generator)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** A component that throws is reported and left out of this network, which goes on without it. */
@@ -227,8 +280,13 @@ public class EnergyNet extends Network implements HologramOwner {
     private int tickAllGenerators(@Nonnull LongConsumer timings) {
         Set<Location> explodedBlocks = new HashSet<>();
         int supply = 0;
+        List<EnergyNet> earlier = getEarlierNetworks();
 
         for (Map.Entry<Location, EnergyNetProvider> entry : generators.entrySet()) {
+            if (isServedBy(earlier, entry.getKey())) {
+                continue;
+            }
+
             long timestamp = Slimefun.getProfiler().newEntry();
             Location loc = entry.getKey();
             EnergyNetProvider provider = entry.getValue();

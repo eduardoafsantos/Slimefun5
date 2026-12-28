@@ -3904,9 +3904,6 @@ SYNTHETIC_EMERALD:
   type:
   - '&7&oResursă'
 SYNTHETIC_SAPPHIRE:
-  description:
-  - '&fAcest obiect poate fi folosit într-o'
-  - '&fmasa de lucru și se comportă ca lapislazuli'
   name: 'Safir Sintetic'
   type:
   - '&7&oResursă'

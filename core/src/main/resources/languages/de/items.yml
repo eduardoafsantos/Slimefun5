@@ -3916,9 +3916,6 @@ SYNTHETIC_EMERALD:
   type:
   - '&7&oRohstoff'
 SYNTHETIC_SAPPHIRE:
-  description:
-  - '&fDieser Gegenstand kann in einem'
-  - '&fWerktisch verwendet werden und wirkt wie Lapislazuli'
   name: 'Synthetischer Saphir'
   type:
   - '&7&oRohstoff'

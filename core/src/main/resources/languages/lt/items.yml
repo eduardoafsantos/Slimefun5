@@ -3904,9 +3904,6 @@ SYNTHETIC_EMERALD:
   type:
   - '&7&oIšteklius'
 SYNTHETIC_SAPPHIRE:
-  description:
-  - '&fŠį daiktą galima naudoti'
-  - '&fdarbastalyje kaip lazuritą'
   name: 'Sintetinis safyras'
   type:
   - '&7&oIšteklius'

@@ -3904,9 +3904,6 @@ SYNTHETIC_EMERALD:
   type:
   - '&7&oRessource'
 SYNTHETIC_SAPPHIRE:
-  description:
-  - '&fCet objet peut être utilisé dans un'
-  - '&fun établi et se comporte comme du Lapis-lazuli'
   name: 'Saphir synthétique'
   type:
   - '&7&oRessource'
