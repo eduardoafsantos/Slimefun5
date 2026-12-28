@@ -7,7 +7,7 @@
     "dependencies": [],
     "pluginName": "Slimefun",
     "icon": "BLAZE_POWDER",
-    "defaultBranch": "stable",
+    "defaultBranch": "main",
     "branches": [
       "api/blockstorage-rewrite",
       "breaking/blockstorage-rewrite",
@@ -17,18 +17,24 @@
       "chore/readme-update",
       "chore/string-to-uuid",
       "crowdin/master",
-      "experimental",
+      "development",
       "feature/1_20_5",
       "feature/added-bamboo-too-sawtable",
+      "feature/generated-readme",
       "feature/java8-universal-jar",
+      "feature/next",
+      "feature/recipe-craft-fixes",
       "feature/storage-phase-2",
       "feature/unlock-items-in-recipe-menu",
+      "feature/zh-tw-wording",
       "fix/ExplosiveTool_drops_missing",
+      "fix/core-too-old",
+      "fix/item-losses",
+      "fix/live-text-in-guide",
       "fix/seach-cheat-permission-check",
       "fix/teleport-time-overflow",
-      "performance/ticker-rewrite",
-      "rc",
-      "stable"
+      "main",
+      "performance/ticker-rewrite"
     ]
   },
   "libraries": [
@@ -42,6 +48,7 @@
       "icon": "BOOK",
       "defaultBranch": "main",
       "branches": [
+        "development",
         "main"
       ]
     },
@@ -53,12 +60,11 @@
       "dependencies": [],
       "pluginName": null,
       "icon": "BOOK",
-      "defaultBranch": "stable",
+      "defaultBranch": "main",
       "branches": [
-        "experimental",
+        "development",
         "feature/java8-universal-jar",
-        "master",
-        "stable"
+        "main"
       ]
     },
     {
@@ -94,11 +100,13 @@
       ],
       "pluginName": "Galactifun",
       "icon": "FIREWORK_ROCKET",
-      "defaultBranch": "stable",
+      "defaultBranch": "main",
       "branches": [
-        "experimental",
+        "development",
         "feature/java8-universal-jar",
-        "stable"
+        "fix/core-too-old",
+        "fix/item-losses",
+        "main"
       ]
     },
     {
@@ -111,11 +119,12 @@
       ],
       "pluginName": "SlimefunLuckyBlocks",
       "icon": "GOLD_BLOCK",
-      "defaultBranch": "stable",
+      "defaultBranch": "main",
       "branches": [
-        "experimental",
+        "development",
         "feature/java8-universal-jar",
-        "stable"
+        "fix/core-too-old",
+        "main"
       ]
     },
     {
@@ -126,11 +135,12 @@
       "dependencies": [],
       "pluginName": "ExoticGarden",
       "icon": "MELON",
-      "defaultBranch": "stable",
+      "defaultBranch": "main",
       "branches": [
-        "experimental",
+        "development",
         "feature/java8-universal-jar",
-        "stable"
+        "fix/core-too-old",
+        "main"
       ]
     },
     {
@@ -143,11 +153,12 @@
       ],
       "pluginName": "ExtraGear",
       "icon": "DIAMOND_CHESTPLATE",
-      "defaultBranch": "stable",
+      "defaultBranch": "main",
       "branches": [
-        "experimental",
+        "development",
         "feature/java8-universal-jar",
-        "stable"
+        "fix/core-too-old",
+        "main"
       ]
     },
     {
@@ -160,11 +171,13 @@
       ],
       "pluginName": "LiteXpansion",
       "icon": "REDSTONE",
-      "defaultBranch": "stable",
+      "defaultBranch": "main",
       "branches": [
-        "experimental",
+        "development",
         "feature/java8-universal-jar",
-        "stable"
+        "fix/core-too-old",
+        "fix/item-losses",
+        "main"
       ]
     },
     {
@@ -177,11 +190,12 @@
       ],
       "pluginName": "SensibleToolbox",
       "icon": "IRON_PICKAXE",
-      "defaultBranch": "stable",
+      "defaultBranch": "main",
       "branches": [
-        "experimental",
+        "development",
         "feature/java8-universal-jar",
-        "stable"
+        "fix/core-too-old",
+        "main"
       ]
     },
     {
@@ -194,11 +208,12 @@
       ],
       "pluginName": "InfinityExpansion",
       "icon": "NETHER_STAR",
-      "defaultBranch": "stable",
+      "defaultBranch": "main",
       "branches": [
-        "experimental",
+        "development",
         "feature/java8-universal-jar",
-        "stable"
+        "fix/core-too-old",
+        "main"
       ]
     },
     {
@@ -212,11 +227,12 @@
       ],
       "pluginName": "SlimeTinker",
       "icon": "ANVIL",
-      "defaultBranch": "stable",
+      "defaultBranch": "main",
       "branches": [
-        "experimental",
+        "development",
         "feature/java8-universal-jar",
-        "stable"
+        "fix/core-too-old",
+        "main"
       ]
     },
     {
@@ -229,11 +245,13 @@
       ],
       "pluginName": "FluffyMachines",
       "icon": "PISTON",
-      "defaultBranch": "stable",
+      "defaultBranch": "main",
       "branches": [
-        "experimental",
+        "development",
         "feature/java8-universal-jar",
-        "stable"
+        "fix/core-too-old",
+        "fix/item-losses",
+        "main"
       ]
     },
     {
@@ -248,11 +266,13 @@
       ],
       "pluginName": "DynaTech",
       "icon": "FURNACE",
-      "defaultBranch": "stable",
+      "defaultBranch": "main",
       "branches": [
-        "experimental",
+        "development",
         "feature/java8-universal-jar",
-        "stable"
+        "fix/core-too-old",
+        "fix/enchanted-machine-core",
+        "main"
       ]
     },
     {
@@ -265,11 +285,12 @@
       ],
       "pluginName": "ChestTerminal",
       "icon": "CHEST",
-      "defaultBranch": "stable",
+      "defaultBranch": "main",
       "branches": [
-        "experimental",
+        "development",
         "feature/java8-universal-jar",
-        "stable"
+        "fix/core-too-old",
+        "main"
       ]
     },
     {
@@ -283,11 +304,12 @@
       ],
       "pluginName": "SFAdvancements",
       "icon": "KNOWLEDGE_BOOK",
-      "defaultBranch": "stable",
+      "defaultBranch": "main",
       "branches": [
-        "experimental",
+        "development",
         "feature/java8-universal-jar",
-        "stable"
+        "fix/core-too-old",
+        "main"
       ]
     },
     {
@@ -300,11 +322,12 @@
       ],
       "pluginName": "MissileWarfare",
       "icon": "TNT",
-      "defaultBranch": "stable",
+      "defaultBranch": "main",
       "branches": [
-        "experimental",
+        "development",
         "feature/java8-universal-jar",
-        "stable"
+        "fix/core-too-old",
+        "main"
       ]
     },
     {
@@ -317,11 +340,12 @@
       ],
       "pluginName": "Networks",
       "icon": "HOPPER",
-      "defaultBranch": "stable",
+      "defaultBranch": "main",
       "branches": [
-        "experimental",
+        "development",
         "feature/java8-universal-jar",
-        "stable"
+        "fix/core-too-old",
+        "main"
       ]
     },
     {
@@ -332,11 +356,12 @@
       "dependencies": [],
       "pluginName": "SoulJars",
       "icon": "SOUL_LANTERN",
-      "defaultBranch": "stable",
+      "defaultBranch": "main",
       "branches": [
-        "experimental",
+        "development",
         "feature/java8-universal-jar",
-        "stable"
+        "fix/core-too-old",
+        "main"
       ]
     },
     {
@@ -349,11 +374,12 @@
       ],
       "pluginName": "FastMachines",
       "icon": "DISPENSER",
-      "defaultBranch": "stable",
+      "defaultBranch": "main",
       "branches": [
-        "experimental",
+        "development",
         "feature/java8-universal-jar",
-        "stable"
+        "fix/core-too-old",
+        "main"
       ]
     },
     {
@@ -364,11 +390,12 @@
       "dependencies": [],
       "pluginName": "GeneticChickengineering",
       "icon": "EGG",
-      "defaultBranch": "stable",
+      "defaultBranch": "main",
       "branches": [
-        "experimental",
+        "development",
         "feature/java8-universal-jar",
-        "stable"
+        "fix/core-too-old",
+        "main"
       ]
     },
     {
@@ -379,11 +406,13 @@
       "dependencies": [],
       "pluginName": "Supreme",
       "icon": "DIAMOND_SWORD",
-      "defaultBranch": "stable",
+      "defaultBranch": "main",
       "branches": [
-        "experimental",
+        "development",
         "feature/java8-universal-jar",
-        "stable"
+        "fix/core-too-old",
+        "fix/item-losses",
+        "main"
       ]
     },
     {
@@ -396,11 +425,12 @@
       ],
       "pluginName": "FoxyMachines",
       "icon": "BLAST_FURNACE",
-      "defaultBranch": "stable",
+      "defaultBranch": "main",
       "branches": [
-        "experimental",
+        "development",
         "feature/java8-universal-jar",
-        "stable"
+        "fix/core-too-old",
+        "main"
       ]
     },
     {
@@ -411,11 +441,15 @@
       "dependencies": [],
       "pluginName": "SimpleMaterialGenerators",
       "icon": "SMOOTH_STONE",
-      "defaultBranch": "stable",
+      "defaultBranch": "main",
       "branches": [
-        "experimental",
+        "development",
+        "feature/configurable-rates",
         "feature/java8-universal-jar",
-        "stable"
+        "fix/core-too-old",
+        "fix/core-too-old-on-development",
+        "fix/generator-rate",
+        "main"
       ]
     },
     {
@@ -428,11 +462,13 @@
       ],
       "pluginName": "SimpleUtils",
       "icon": "CRAFTING_TABLE",
-      "defaultBranch": "stable",
+      "defaultBranch": "main",
       "branches": [
-        "experimental",
+        "development",
         "feature/java8-universal-jar",
-        "stable"
+        "fix/core-too-old",
+        "fix/item-losses",
+        "main"
       ]
     },
     {
@@ -442,9 +478,11 @@
       "kind": "addon",
       "dependencies": [],
       "pluginName": "SlimeHUD",
-      "defaultBranch": "master",
+      "defaultBranch": "main",
       "branches": [
-        "master"
+        "development",
+        "fix/core-too-old",
+        "main"
       ]
     },
     {
@@ -454,9 +492,11 @@
       "kind": "addon",
       "dependencies": [],
       "pluginName": "ExtraTools",
-      "defaultBranch": "master",
+      "defaultBranch": "main",
       "branches": [
-        "master"
+        "development",
+        "fix/core-too-old",
+        "main"
       ]
     },
     {
@@ -469,8 +509,10 @@
       "defaultBranch": "main",
       "branches": [
         "blob-buid",
+        "development",
         "feature/allow_disabling_drops",
         "feature/blob-builds",
+        "fix/core-too-old",
         "main"
       ]
     }
