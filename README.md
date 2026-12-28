@@ -47,7 +47,7 @@ plugins {
 }
 
 dependencies {
-    "githubCompileOnly"("eduardoafsantos:Slimefun5:v1.0.0")
+    "githubCompileOnly"("eduardoafsantos:Slimefun5:mc26.x-beta.1")
 }
 ```
 
