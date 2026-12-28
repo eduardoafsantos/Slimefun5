@@ -1,5 +1,6 @@
 package io.github.thebusybiscuit.slimefun5.implementation.items.blocks;
 
+import io.github.thebusybiscuit.slimefun5.utils.compatibility.DamageCompat;
 import io.github.thebusybiscuit.slimefun5.utils.compatibility.ItemMetaCompat;
 
 import javax.annotation.Nonnull;
@@ -16,7 +17,6 @@ import org.bukkit.block.data.type.Dispenser;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.Damageable;
 import org.bukkit.inventory.meta.ItemMeta;
 
 import io.github.thebusybiscuit.slimefun5.api.items.ItemGroup;
@@ -91,14 +91,14 @@ public class IgnitionChamber extends SlimefunItem {
             // Only damage the Flint and Steel if it isn't unbreakable.
             if (!ItemMetaCompat.isUnbreakable(meta)) {
                 // Update the damage value
-                ((Damageable) meta).setDamage(((Damageable) meta).getDamage() + 1);
+                int damage = DamageCompat.getDamage(item) + 1;
 
-                if (((Damageable) meta).getDamage() >= item.getType().getMaxDurability()) {
+                if (damage >= item.getType().getMaxDurability()) {
                     // The Flint and Steel broke
                     item.setAmount(0);
                     SoundEffect.IGNITION_CHAMBER_USE_FLINT_AND_STEEL_SOUND.playAt(smelteryBlock);
                 } else {
-                    item.setItemMeta(meta);
+                    DamageCompat.setDamage(item, damage);
                 }
             }
 

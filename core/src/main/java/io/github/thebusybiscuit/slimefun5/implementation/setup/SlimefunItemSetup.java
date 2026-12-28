@@ -11,7 +11,6 @@ import org.bukkit.Material;
 import com.cryptomorin.xseries.XMaterial;
 import io.github.thebusybiscuit.slimefun5.libraries.keys.NamespacedKey;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.PotionMeta;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.potion.PotionType;
@@ -836,14 +835,7 @@ public final class SlimefunItemSetup {
                 new ItemStack[] {SlimefunItems.LIGHTNING_RUNE.item(), SlimefunItems.ENDER_LUMP_3.item(), SlimefunItems.LIGHTNING_RUNE.item(), SlimefunItems.STAFF_WATER.item(), SlimefunItems.MAGIC_SUGAR.item(), SlimefunItems.STAFF_WIND.item(), SlimefunItems.LIGHTNING_RUNE.item(), SlimefunItems.ENDER_LUMP_3.item(), SlimefunItems.LIGHTNING_RUNE.item()})
                 .register(plugin);
 
-        ItemStack weaknessPotion = new ItemStack(Material.POTION);
-        PotionMeta meta = (PotionMeta) weaknessPotion.getItemMeta();
-        if (Slimefun.getMinecraftVersion().isBefore(20, 2)) {
-            PotionCompat.setBasePotionData(meta, PotionType.WEAKNESS, false, false);
-        } else {
-            PotionCompat.setBasePotionType(meta, PotionType.WEAKNESS);
-        }
-        weaknessPotion.setItemMeta(meta);
+        ItemStack weaknessPotion = PotionCompat.createPotion(PotionType.WEAKNESS);
 
         new MagicalZombiePills(itemGroups.magicalGadgets, SlimefunItems.MAGICAL_ZOMBIE_PILLS, RecipeType.MAGIC_WORKBENCH,
                 new ItemStack[] {new ItemStack(Material.GOLD_INGOT), SlimefunItems.MAGIC_LUMP_2.item(), new ItemStack(Material.GOLD_INGOT), new ItemStack(Material.APPLE), weaknessPotion, new ItemStack(Material.APPLE), new ItemStack(Material.GOLD_INGOT), SlimefunItems.MAGIC_LUMP_2.item(), new ItemStack(Material.GOLD_INGOT)},

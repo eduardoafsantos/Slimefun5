@@ -1,10 +1,19 @@
 package io.github.thebusybiscuit.slimefun5.utils.compatibility;
 
+import java.util.Arrays;
+import java.util.List;
+
+import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
+import org.bukkit.Material;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.PotionMeta;
 import org.bukkit.potion.PotionData;
 import org.bukkit.potion.PotionType;
+
+import io.github.thebusybiscuit.slimefun5.api.MinecraftVersion;
+import io.github.thebusybiscuit.slimefun5.implementation.Slimefun;
 
 /**
  * Java-8 universal port: compatibility helpers for the base-potion API that does not exist at the
@@ -17,7 +26,47 @@ import org.bukkit.potion.PotionType;
  */
 public final class PotionCompat {
 
+    /** Before 1.9 the kind of a potion is its data value: this bit for one to drink, plus the position in this list. */
+    private static final int DRINKABLE = 8192;
+    private static final List<String> KINDS = Arrays.asList("", "REGEN", "SPEED", "FIRE_RESISTANCE", "POISON", "INSTANT_HEAL", "NIGHT_VISION", "", "WEAKNESS", "STRENGTH", "SLOWNESS", "JUMP", "INSTANT_DAMAGE", "WATER_BREATHING", "INVISIBILITY");
+
     private PotionCompat() {}
+
+    /**
+     * Creates a potion to drink of the given kind, neither extended nor upgraded.
+     *
+     * @param type
+     *            The {@link PotionType}
+     *
+     * @return The potion
+     */
+    @Nonnull
+    public static ItemStack createPotion(@Nonnull PotionType type) {
+        ItemStack potion = new ItemStack(Material.POTION);
+        MinecraftVersion version = Slimefun.getMinecraftVersion();
+
+        if (version.isBefore(MinecraftVersion.MINECRAFT_1_9)) {
+            potion.setDurability(getDataValue(type));
+            return potion;
+        }
+
+        PotionMeta meta = (PotionMeta) potion.getItemMeta();
+
+        if (version.isBefore(20, 2)) {
+            setBasePotionData(meta, type, false, false);
+        } else {
+            setBasePotionType(meta, type);
+        }
+
+        potion.setItemMeta(meta);
+        return potion;
+    }
+
+    /** The data value of a potion to drink before 1.9, which is 0 for water. */
+    static short getDataValue(@Nonnull PotionType type) {
+        int kind = KINDS.indexOf(type.name());
+        return (short) (kind > 0 ? DRINKABLE | kind : 0);
+    }
 
     @Nullable
     public static PotionType getBasePotionType(PotionMeta meta) {

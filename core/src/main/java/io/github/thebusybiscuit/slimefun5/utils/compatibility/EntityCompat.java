@@ -1,5 +1,8 @@
 package io.github.thebusybiscuit.slimefun5.utils.compatibility;
 
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.function.Predicate;
@@ -7,6 +10,7 @@ import java.util.function.Predicate;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.block.BlockFace;
+import org.bukkit.entity.Animals;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
 
@@ -19,6 +23,9 @@ import org.bukkit.entity.EntityType;
  * fetch with that and apply the predicate in Java, which behaves identically on every version.
  */
 public final class EntityCompat {
+
+    /** {@code Animals#setLoveModeTicks}, null on servers without it. */
+    private static final Method SET_LOVE_MODE_TICKS = findSetLoveModeTicks();
 
     private EntityCompat() {}
 
@@ -101,5 +108,94 @@ public final class EntityCompat {
     public static BlockFace getFacing(Object entity) {
         Object result = ReflectionCompat.invoke(entity, "getFacing");
         return result instanceof BlockFace ? (BlockFace) result : BlockFace.NORTH;
+    }
+
+    /**
+     * Whether an entity is of a type that older servers may not have, where nothing is.
+     *
+     * @param entity
+     *            The entity
+     * @param className
+     *            The full name of the type (e.g. {@code "org.bukkit.entity.Trident"})
+     *
+     * @return Whether the type exists and the entity is of it
+     */
+    public static boolean isInstance(Entity entity, String className) {
+        try {
+            return Class.forName(className).isInstance(entity);
+        } catch (ClassNotFoundException | LinkageError ignored) {
+            return false;
+        }
+    }
+
+    /**
+     * Whether an animal is looking for a mate.
+     *
+     * @param animal
+     *            The animal
+     *
+     * @return Whether it is in love mode
+     */
+    public static boolean isInLove(Animals animal) {
+        Object isInLove = SET_LOVE_MODE_TICKS != null ? ReflectionCompat.invoke(animal, "isLoveMode") : ReflectionCompat.invoke(ReflectionCompat.invoke(animal, "getHandle"), "isInLove");
+        return Boolean.TRUE.equals(isInLove);
+    }
+
+    /**
+     * Makes an animal look for a mate for 30 seconds, as if a player had fed it.
+     *
+     * @param animal
+     *            The animal
+     *
+     * @return Whether this worked
+     *
+     * @implNote Servers without {@code Animals#setLoveModeTicks} only have the method that vanilla calls after feeding
+     *           an animal: the one of {@code EntityAnimal} which takes nothing but the player, who may be missing.
+     */
+    public static boolean setInLove(Animals animal) {
+        try {
+            if (SET_LOVE_MODE_TICKS != null) {
+                SET_LOVE_MODE_TICKS.invoke(animal, 600);
+                return true;
+            }
+
+            Object handle = ReflectionCompat.invoke(animal, "getHandle");
+
+            for (Class<?> type = handle == null ? null : handle.getClass(); type != null; type = type.getSuperclass()) {
+                if (type.getSimpleName().equals("EntityAnimal")) {
+                    for (Method method : type.getDeclaredMethods()) {
+                        if (isFedByPlayer(method)) {
+                            invokeWithoutPlayer(method, handle);
+                            return isInLove(animal);
+                        }
+                    }
+                }
+            }
+        } catch (ReflectiveOperationException | LinkageError ignored) {
+            // Reported to the caller below
+        }
+
+        return false;
+    }
+
+    private static void invokeWithoutPlayer(Method method, Object handle) throws IllegalAccessException {
+        try {
+            method.invoke(handle, (Object) null);
+        } catch (InvocationTargetException ignored) {
+            // 1.12.2 asks the missing player for the food in their hand, but only once the animal is in love mode
+        }
+    }
+
+    private static boolean isFedByPlayer(Method method) {
+        Class<?>[] parameters = method.getParameterTypes();
+        return method.getReturnType() == void.class && Modifier.isPublic(method.getModifiers()) && parameters.length == 1 && parameters[0].getSimpleName().equals("EntityHuman");
+    }
+
+    private static Method findSetLoveModeTicks() {
+        try {
+            return Animals.class.getMethod("setLoveModeTicks", int.class);
+        } catch (ReflectiveOperationException | LinkageError ignored) {
+            return null;
+        }
     }
 }

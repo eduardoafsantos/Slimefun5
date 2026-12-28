@@ -9,12 +9,12 @@ import me.mrCookieSlime.CSCoreLibPlugin.general.Inventory.ClickAction;
 import org.bukkit.ChatColor;
 import org.bukkit.Material;
 import com.cryptomorin.xseries.XMaterial;
+import io.github.thebusybiscuit.slimefun5.utils.compatibility.DamageCompat;
 import io.github.thebusybiscuit.slimefun5.utils.compatibility.MaterialCompat;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.Damageable;
 import org.bukkit.inventory.meta.ItemMeta;
 
 import io.github.bakedlibs.dough.common.ChatColors;
@@ -152,12 +152,9 @@ public final class ChestMenuUtils {
         }
 
         ItemStack item = indicator.clone();
+        DamageCompat.setDamage(item, getDurability(item, timeLeft, time));
         ItemMeta im = item.getItemMeta();
         VersionedItemFlag.addFlags(im, VersionedItemFlag.HIDE_ATTRIBUTES);
-
-        if (im instanceof Damageable) {
-            Damageable damageable = (Damageable) im;            damageable.setDamage(getDurability(item, timeLeft, time));
-        }
 
         im.setDisplayName(" ");
         im.setLore(Arrays.asList(getProgressBar(timeLeft, time), "", ChatColor.GRAY + NumberUtils.getTimeLeft(timeLeft / 2)));

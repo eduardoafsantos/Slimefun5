@@ -7,9 +7,6 @@ import javax.annotation.Nonnull;
 import org.apache.commons.lang.Validate;
 import org.bukkit.Color;
 import org.bukkit.Location;
-import org.bukkit.Particle.DustOptions;
-
-import io.github.thebusybiscuit.slimefun5.utils.compatibility.VersionedParticle;
 
 /**
  * This class represents the visualizer task of a given {@link Network}.
@@ -20,9 +17,14 @@ import io.github.thebusybiscuit.slimefun5.utils.compatibility.VersionedParticle;
 class NetworkVisualizer implements Runnable {
 
     /**
-     * The {@link DustOptions} define the {@link Color} and size of our particles.
+     * The size of our particles, on versions which let us choose it.
      */
-    private final DustOptions particleOptions;
+    private static final float PARTICLE_SIZE = 3F;
+
+    /**
+     * The {@link Color} of our particles.
+     */
+    private final Color color;
 
     /**
      * This is our {@link Network} instance.
@@ -40,7 +42,7 @@ class NetworkVisualizer implements Runnable {
         Validate.notNull(color, "The color cannot be null.");
 
         this.network = network;
-        this.particleOptions = new DustOptions(color, 3F);
+        this.color = color;
     }
 
     @Override
@@ -61,7 +63,7 @@ class NetworkVisualizer implements Runnable {
      *            The {@link Location} of our node
      */
     private void spawnParticles(@Nonnull Location l) {
-        ParticleCompat.spawn(l.getWorld(), VersionedParticle.DUST, l.getX() + 0.5, l.getY() + 0.5, l.getZ() + 0.5, 1, 0, 0, 0, 1, particleOptions);
+        ParticleCompat.spawnDust(l.getWorld(), l.getX() + 0.5, l.getY() + 0.5, l.getZ() + 0.5, color, PARTICLE_SIZE);
     }
 
 }

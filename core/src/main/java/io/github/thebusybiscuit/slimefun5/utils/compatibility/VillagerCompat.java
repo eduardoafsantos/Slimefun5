@@ -17,7 +17,8 @@ public final class VillagerCompat {
     @Nullable
     public static Villager.Profession profession(String name) {
         try {
-            return Villager.Profession.valueOf(name);
+            // Not valueOf: the enum became an interface in 1.21, its constants are fields in both
+            return (Villager.Profession) Villager.Profession.class.getField(name).get(null);
         } catch (Throwable ignored) {
             return null;
         }

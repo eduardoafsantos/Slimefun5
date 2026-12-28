@@ -1,6 +1,9 @@
 package io.github.thebusybiscuit.slimefun5.implementation.listeners;
 
+import io.github.thebusybiscuit.slimefun5.utils.compatibility.DamageCompat;
+import io.github.thebusybiscuit.slimefun5.utils.compatibility.EntityCompat;
 import io.github.thebusybiscuit.slimefun5.utils.compatibility.InventoryCompat;
+import io.github.thebusybiscuit.slimefun5.utils.compatibility.ReflectionCompat;
 
 import io.github.thebusybiscuit.slimefun5.utils.compatibility.HandCompat;
 
@@ -19,12 +22,9 @@ import org.bukkit.Material;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.AbstractArrow;
 import org.bukkit.entity.ArmorStand;
-import org.bukkit.entity.ChestedHorse;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
-import org.bukkit.entity.Ravager;
-import org.bukkit.entity.Trident;
 import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -38,10 +38,9 @@ import org.bukkit.event.player.PlayerExpChangeEvent;
 import org.bukkit.event.player.PlayerItemBreakEvent;
 import org.bukkit.event.player.PlayerToggleSprintEvent;
 import org.bukkit.inventory.EntityEquipment;
+import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
-import org.bukkit.inventory.meta.Damageable;
-import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.util.Vector;
 
 import io.github.thebusybiscuit.slimefun5.implementation.Slimefun;
@@ -113,7 +112,7 @@ public class TalismanListener implements Listener {
 
     private void onProjectileDamage(@Nonnull EntityDamageByEntityEvent e) {
         // "Fixes" #1022 - We just ignore Tridents now.
-        if (e.getDamager() instanceof Projectile && !(e.getDamager() instanceof Trident)) {
+        if (e.getDamager() instanceof Projectile && !EntityCompat.isInstance(e.getDamager(), "org.bukkit.entity.Trident")) {
             Projectile projectile = (Projectile) e.getDamager();            if (Talisman.trigger(e, SlimefunItems.TALISMAN_WHIRLWIND)) {
                 Player p = (Player) e.getEntity();
                 returnProjectile(p, projectile);
@@ -138,7 +137,7 @@ public class TalismanListener implements Listener {
         returnedProjectile.setShooter(projectile.getShooter());
         returnedProjectile.setVelocity(direction);
 
-        if (projectile instanceof AbstractArrow) {
+        if (EntityCompat.isInstance(projectile, "org.bukkit.entity.AbstractArrow")) {
             AbstractArrow firedArrow = (AbstractArrow) projectile;            AbstractArrow returnedArrow = (AbstractArrow) returnedProjectile;
 
             returnedArrow.setDamage(firedArrow.getDamage());
@@ -187,14 +186,13 @@ public class TalismanListener implements Listener {
         List<ItemStack> items = new ArrayList<>(drops);
 
         // Prevent duplication of items stored inside a Horse's chest
-        if (entity instanceof ChestedHorse) {
-            ChestedHorse chestedHorse = (ChestedHorse) entity;            if (chestedHorse.isCarryingChest()) {
-                // The chest is not included in getStorageContents()
-                items.remove(new ItemStack(Material.CHEST));
+        // (a ChestedHorse since 1.11, any Horse before that)
+        if (Boolean.TRUE.equals(ReflectionCompat.invoke(entity, "isCarryingChest"))) {
+            // The chest is not included in getStorageContents()
+            items.remove(new ItemStack(Material.CHEST));
 
-                for (ItemStack item : InventoryCompat.getStorageContents(chestedHorse.getInventory())) {
-                    items.remove(item);
-                }
+            for (ItemStack item : InventoryCompat.getStorageContents(((InventoryHolder) entity).getInventory())) {
+                items.remove(item);
             }
         }
 
@@ -203,7 +201,7 @@ public class TalismanListener implements Listener {
          * Prevents saddle duplication from entities that don't drop
          * saddle from their loot table
          */
-        if (!(entity instanceof Ravager)) {
+        if (!EntityCompat.isInstance(entity, "org.bukkit.entity.Ravager")) {
             items.removeIf(item -> item.getType() == Material.SADDLE);
         }
 
@@ -256,13 +254,7 @@ public class TalismanListener implements Listener {
             }
 
             ItemStack item = e.getBrokenItem().clone();
-            ItemMeta meta = item.getItemMeta();
-
-            if (meta instanceof Damageable) {
-                Damageable damageable = (Damageable) meta;                damageable.setDamage(0);
-            }
-
-            item.setItemMeta(meta);
+            DamageCompat.setDamage(item, 0);
 
             int itemSlot = slot;
 

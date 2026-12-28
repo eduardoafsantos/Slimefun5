@@ -11,7 +11,6 @@ import javax.annotation.Nonnull;
 import javax.annotation.ParametersAreNonnullByDefault;
 
 import org.bukkit.GameMode;
-import org.bukkit.Particle;
 import io.github.thebusybiscuit.slimefun5.utils.compatibility.SoundCategory;
 import org.bukkit.entity.Villager;
 import org.bukkit.entity.Villager.Profession;
@@ -52,7 +51,15 @@ public class VillagerRune extends SimpleSlimefunItem<EntityInteractHandler> {
             }
 
             if (e.getRightClicked() instanceof Villager) {
-                Villager villager = (Villager) e.getRightClicked();                if (villager.getProfession() == VillagerCompat.profession("NONE") || villager.getProfession() == VillagerCompat.profession("NITWIT")) {
+                Villager villager = (Villager) e.getRightClicked();
+                Profession none = VillagerCompat.profession("NONE");
+
+                // Before 1.14 every villager keeps the profession it was born with, so there is nothing to reset
+                if (none == null) {
+                    return;
+                }
+
+                if (villager.getProfession() == none || villager.getProfession() == VillagerCompat.profession("NITWIT")) {
                     return;
                 }
 
@@ -63,16 +70,13 @@ public class VillagerRune extends SimpleSlimefunItem<EntityInteractHandler> {
                 // Reset Villager
                 VillagerCompat.setVillagerExperience(villager, 0);
                 VillagerCompat.setVillagerLevel(villager, 1);
-                Profession none = VillagerCompat.profession("NONE");
-                if (none != null) {
-                    villager.setProfession(none);
-                }
+                villager.setProfession(none);
                 e.setCancelled(true);
 
                 double offset = ThreadLocalRandom.current().nextDouble(0.5);
 
                 SoundEffect.VILLAGER_RUNE_TRANSFORM_SOUND.playAt(villager.getLocation(), SoundCategory.NEUTRAL);
-                ParticleCompat.spawn(villager.getWorld(), Particle.CRIMSON_SPORE, villager.getLocation(), 10, 0, offset / 2, 0, 0);
+                ParticleCompat.spawn(villager.getWorld(), VersionedParticle.CRIMSON_SPORE, villager.getLocation(), 10, 0, offset / 2, 0, 0);
                 ParticleCompat.spawn(villager.getWorld(), VersionedParticle.ENCHANT, villager.getLocation(), 5, 0.04, 1, 0.04);
             }
         };

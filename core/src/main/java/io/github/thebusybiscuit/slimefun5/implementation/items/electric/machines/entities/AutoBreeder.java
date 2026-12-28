@@ -2,14 +2,13 @@ package io.github.thebusybiscuit.slimefun5.implementation.items.electric.machine
 
 import io.github.thebusybiscuit.slimefun5.utils.compatibility.EntityCompat;
 import io.github.thebusybiscuit.slimefun5.utils.compatibility.ParticleCompat;
-import io.github.thebusybiscuit.slimefun5.utils.compatibility.ReflectionCompat;
+import io.github.thebusybiscuit.slimefun5.utils.compatibility.VersionedParticle;
 
 import javax.annotation.Nonnull;
 import javax.annotation.ParametersAreNonnullByDefault;
 
 import org.bukkit.Material;
 import com.cryptomorin.xseries.XMaterial;
-import org.bukkit.Particle;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Animals;
 import org.bukkit.entity.Entity;
@@ -117,11 +116,15 @@ public class AutoBreeder extends SlimefunItem implements InventoryBlock, EnergyN
                         return;
                     }
 
+                    // Do not eat the food for nothing
+                    if (!EntityCompat.setInLove((Animals) n)) {
+                        return;
+                    }
+
                     removeCharge(b.getLocation(), ENERGY_CONSUMPTION);
                     inv.consumeItem(slot);
 
-                    ReflectionCompat.invoke((Animals) n, "setLoveModeTicks", 600);
-                    ParticleCompat.spawn(n.getWorld(), Particle.HEART, ((LivingEntity) n).getEyeLocation(), 8, 0.2F, 0.2F, 0.2F);
+                    ParticleCompat.spawn(n.getWorld(), VersionedParticle.HEART, ((LivingEntity) n).getEyeLocation(), 8, 0.2F, 0.2F, 0.2F);
                     return;
                 }
             }
@@ -130,7 +133,8 @@ public class AutoBreeder extends SlimefunItem implements InventoryBlock, EnergyN
 
     private boolean canBreed(@Nonnull Entity n) {
         if (n.isValid() && n instanceof Animals) {
-            Animals animal = (Animals) n;            return animal.isAdult() && animal.canBreed() && !Boolean.TRUE.equals(ReflectionCompat.invoke(animal, "isLoveMode"));
+            Animals animal = (Animals) n;
+            return animal.isAdult() && animal.canBreed() && !EntityCompat.isInLove(animal);
         }
 
         return false;

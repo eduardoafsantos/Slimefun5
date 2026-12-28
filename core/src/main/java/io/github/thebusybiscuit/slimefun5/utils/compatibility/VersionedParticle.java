@@ -24,6 +24,10 @@ public class VersionedParticle {
     public static final Particle WITCH;
     public static final Particle FIREWORK;
     public static final Particle ENCHANT;
+    public static final Particle PORTAL;
+    public static final Particle HEART;
+    /** Null before 1.16 */
+    public static final Particle CRIMSON_SPORE;
 
     static {
         // org.bukkit.Particle is a 1.9+ type. On 1.8 it doesn't exist, so touching Particle.class or
@@ -38,6 +42,9 @@ public class VersionedParticle {
             WITCH = null;
             FIREWORK = null;
             ENCHANT = null;
+            PORTAL = null;
+            HEART = null;
+            CRIMSON_SPORE = null;
         } else {
         MinecraftVersion version = Slimefun.getMinecraftVersion();
 
@@ -80,6 +87,10 @@ public class VersionedParticle {
         ENCHANT = version.isAtLeast(MinecraftVersion.MINECRAFT_1_20_5)
             ? Particle.ENCHANT
             : getKey("ENCHANTMENT_TABLE");
+
+        PORTAL = getKey("PORTAL");
+        HEART = getKey("HEART");
+        CRIMSON_SPORE = getKey("CRIMSON_SPORE");
         }
     }
 

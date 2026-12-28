@@ -37,8 +37,6 @@ import me.mrCookieSlime.Slimefun.Objects.handlers.BlockTicker;
 import me.mrCookieSlime.Slimefun.api.BlockStorage;
 import me.mrCookieSlime.Slimefun.api.inventory.BlockMenu;
 import me.mrCookieSlime.Slimefun.api.inventory.BlockMenuPreset;
-import org.bukkit.inventory.meta.PotionMeta;
-import org.bukkit.potion.PotionData;
 import org.bukkit.potion.PotionType;
 
 /**
@@ -204,15 +202,7 @@ public class FluidPump extends SimpleSlimefunItem<BlockTicker> implements Invent
         // constants instead of a switch. WATER and BUBBLE_COLUMN shared a fall-through body originally.
         Material type = fluid.getType();
         if (type == XMaterial.WATER.parseMaterial() || type == XMaterial.BUBBLE_COLUMN.parseMaterial()) {
-            ItemStack waterBottle = new ItemStack(Material.POTION);
-            PotionMeta meta = (PotionMeta) waterBottle.getItemMeta();
-            if (Slimefun.getMinecraftVersion().isBefore(20, 2)) {
-                PotionCompat.setBasePotionData(meta, new PotionData(PotionType.WATER));
-            } else {
-                PotionCompat.setBasePotionType(meta, PotionType.WATER);
-            }
-            waterBottle.setItemMeta(meta);
-            return waterBottle;
+            return PotionCompat.createPotion(PotionType.WATER);
         } else {
             return new ItemStack(Material.GLASS_BOTTLE);
         }

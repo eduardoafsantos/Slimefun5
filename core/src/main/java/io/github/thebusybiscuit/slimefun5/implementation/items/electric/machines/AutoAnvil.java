@@ -2,14 +2,13 @@ package io.github.thebusybiscuit.slimefun5.implementation.items.electric.machine
 
 import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.Damageable;
-import org.bukkit.inventory.meta.ItemMeta;
 
 import io.github.thebusybiscuit.slimefun5.api.items.ItemGroup;
 import io.github.thebusybiscuit.slimefun5.api.items.SlimefunItemStack;
 import io.github.thebusybiscuit.slimefun5.api.recipes.RecipeType;
 import io.github.thebusybiscuit.slimefun5.implementation.SlimefunItems;
 import io.github.thebusybiscuit.slimefun5.utils.SlimefunUtils;
+import io.github.thebusybiscuit.slimefun5.utils.compatibility.DamageCompat;
 
 import me.mrCookieSlime.Slimefun.Objects.SlimefunItem.abstractItems.AContainer;
 import me.mrCookieSlime.Slimefun.Objects.SlimefunItem.abstractItems.MachineRecipe;
@@ -48,7 +47,7 @@ public class AutoAnvil extends AContainer {
             ItemStack ductTape = menu.getItemInSlot(slot == getInputSlots()[0] ? getInputSlots()[1] : getInputSlots()[0]);
             ItemStack item = menu.getItemInSlot(slot);
 
-            if (item != null && item.getType().getMaxDurability() > 0 && ((Damageable) item.getItemMeta()).getDamage() > 0) {
+            if (item != null && item.getType().getMaxDurability() > 0 && DamageCompat.getDamage(item) > 0) {
                 if (SlimefunUtils.isItemSimilar(ductTape, SlimefunItems.DUCT_TAPE.item(), true, false)) {
                     ItemStack repairedItem = repair(item);
 
@@ -72,18 +71,16 @@ public class AutoAnvil extends AContainer {
 
     private ItemStack repair(ItemStack item) {
         ItemStack repaired = item.clone();
-        ItemMeta meta = repaired.getItemMeta();
 
         short maxDurability = item.getType().getMaxDurability();
         int repairPercentage = 100 / repairFactor;
-        short durability = (short) (((Damageable) meta).getDamage() - (maxDurability / repairPercentage));
+        short durability = (short) (DamageCompat.getDamage(item) - (maxDurability / repairPercentage));
 
         if (durability < 0) {
             durability = 0;
         }
 
-        ((Damageable) meta).setDamage(durability);
-        repaired.setItemMeta(meta);
+        DamageCompat.setDamage(repaired, durability);
         return repaired;
     }
 

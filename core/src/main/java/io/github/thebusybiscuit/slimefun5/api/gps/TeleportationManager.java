@@ -1,6 +1,7 @@
 package io.github.thebusybiscuit.slimefun5.api.gps;
 
 import io.github.thebusybiscuit.slimefun5.utils.compatibility.ParticleCompat;
+import io.github.thebusybiscuit.slimefun5.utils.compatibility.VersionedParticle;
 import io.github.thebusybiscuit.slimefun5.utils.compatibility.ReflectionCompat;
 
 import java.util.HashSet;
@@ -15,7 +16,6 @@ import org.apache.commons.lang.Validate;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
-import org.bukkit.Particle;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 import org.bukkit.potion.PotionEffect;
@@ -205,7 +205,7 @@ public final class TeleportationManager {
             } else {
                 ReflectionCompat.invoke(p, "sendTitle", ChatColors.color(Slimefun.getLocalization().getMessage(p, "machines.TELEPORTER.teleporting")), ChatColors.color("&b" + progress + "%"), 0, 60, 0);
 
-                ParticleCompat.spawn(source.getWorld(), Particle.PORTAL, source, progress * 2, 0.2F, 0.8F, 0.2F);
+                ParticleCompat.spawn(source.getWorld(), VersionedParticle.PORTAL, source, progress * 2, 0.2F, 0.8F, 0.2F);
                 SoundEffect.TELEPORT_UPDATE_SOUND.playFor(p);
                 Slimefun.runSync(() -> updateProgress(uuid, speed, progress + speed, source, destination, resistance), 10L);
             }
@@ -230,7 +230,7 @@ public final class TeleportationManager {
 
                 // Spawn some particles for aesthetic reasons.
                 Location loc = new Location(destination.getWorld(), destination.getX(), destination.getY() + 1, destination.getZ());
-                ParticleCompat.spawn(destination.getWorld(), Particle.PORTAL, loc, 200, 0.2F, 0.8F, 0.2F);
+                ParticleCompat.spawn(destination.getWorld(), VersionedParticle.PORTAL, loc, 200, 0.2F, 0.8F, 0.2F);
                 SoundEffect.TELEPORT_SOUND.playFor(p);
                 teleporterUsers.remove(p.getUniqueId());
             } else {

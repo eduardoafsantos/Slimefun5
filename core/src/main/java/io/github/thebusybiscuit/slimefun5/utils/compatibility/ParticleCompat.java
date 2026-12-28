@@ -1,9 +1,11 @@
 package io.github.thebusybiscuit.slimefun5.utils.compatibility;
 
+import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
 
 import javax.annotation.Nullable;
 
+import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.World;
 
@@ -26,6 +28,9 @@ public final class ParticleCompat {
 
     private static final Method SPAWN_PARTICLE;
 
+    /** The constructor of {@code Particle.DustOptions}, a 1.13+ type; null on older versions. */
+    private static final Constructor<?> DUST_OPTIONS;
+
     static {
         Method spawn = null;
 
@@ -38,6 +43,17 @@ public final class ParticleCompat {
         }
 
         SPAWN_PARTICLE = spawn;
+
+        Constructor<?> dustOptions = null;
+
+        try {
+            dustOptions = Class.forName("org.bukkit.Particle$DustOptions").getConstructor(Color.class, float.class);
+        } catch (Throwable ignored) {
+            // Pre-1.13 server: the color of dust is passed through the offsets instead.
+            dustOptions = null;
+        }
+
+        DUST_OPTIONS = dustOptions;
     }
 
     private ParticleCompat() {}
@@ -80,5 +96,32 @@ public final class ParticleCompat {
 
     public static void spawn(World world, Object particle, double x, double y, double z, int count, double offsetX, double offsetY, double offsetZ, double extra, Object data) {
         invoke(world, particle, world == null ? null : new Location(world, x, y, z), count, offsetX, offsetY, offsetZ, extra, data);
+    }
+
+    // --- Colored dust ---
+
+    /**
+     * Spawns one colored dust particle. Before 1.13 the size cannot be chosen, and before 1.9 nothing is shown.
+     */
+    public static void spawnDust(World world, double x, double y, double z, Color color, float size) {
+        if (SPAWN_PARTICLE == null) {
+            return;
+        }
+
+        if (DUST_OPTIONS != null) {
+            Object options;
+
+            try {
+                options = DUST_OPTIONS.newInstance(color, size);
+            } catch (ReflectiveOperationException ignored) {
+                return;
+            }
+
+            spawn(world, VersionedParticle.DUST, x, y, z, 1, 0, 0, 0, 1, options);
+        } else {
+            // With a count of 0 the offsets are the color. The client turns a red of exactly 0 into full red.
+            double red = Math.max(color.getRed() / 255.0, 0.001);
+            spawn(world, VersionedParticle.DUST, x, y, z, 0, red, color.getGreen() / 255.0, color.getBlue() / 255.0, 1);
+        }
     }
 }
