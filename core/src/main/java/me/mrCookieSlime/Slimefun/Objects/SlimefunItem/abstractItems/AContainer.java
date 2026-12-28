@@ -17,12 +17,14 @@ import javax.annotation.ParametersAreNonnullByDefault;
 import org.apache.commons.lang.Validate;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.World;
 import com.cryptomorin.xseries.XMaterial;
 import org.bukkit.block.Block;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 
 import me.mrCookieSlime.Slimefun.api.inventory.InventoryFit;
+import io.github.bakedlibs.dough.blocks.BlockPosition;
 import io.github.bakedlibs.dough.items.CustomItemStack;
 import io.github.thebusybiscuit.slimefun5.api.SlimefunAddon;
 import io.github.thebusybiscuit.slimefun5.api.items.ItemGroup;
@@ -36,6 +38,7 @@ import io.github.thebusybiscuit.slimefun5.core.handlers.BlockBreakHandler;
 import io.github.thebusybiscuit.slimefun5.core.machines.MachineProcessor;
 import io.github.thebusybiscuit.slimefun5.core.machines.VersionItemForms;
 import io.github.thebusybiscuit.slimefun5.core.networks.energy.EnergyNetComponentType;
+import io.github.thebusybiscuit.slimefun5.implementation.Slimefun;
 import io.github.thebusybiscuit.slimefun5.implementation.handlers.SimpleBlockBreakHandler;
 import io.github.thebusybiscuit.slimefun5.implementation.operations.CraftingOperation;
 import io.github.thebusybiscuit.slimefun5.utils.ChestMenuUtils;
@@ -91,10 +94,59 @@ public abstract class AContainer extends SlimefunItem implements InventoryBlock,
                     inv.dropItems(b.getLocation(), getOutputSlots());
                 }
 
-                processor.endOperation(b);
+                CraftingOperation operation = processor.getOperation(b);
+
+                if (processor.endOperation(b) && operation != null) {
+                    for (ItemStack item : operation.getConsumedItems()) {
+                        b.getWorld().dropItemNaturally(b.getLocation(), item);
+                    }
+                }
             }
 
         };
+    }
+
+    /**
+     * Puts back what the machines of a {@link World} took for items they have not finished, since only their slots are
+     * saved and not what they are working on (see Slimefun4 #2711).
+     *
+     * @param world
+     *            The {@link World} which is about to be saved for the last time
+     */
+    public static void returnIngredients(@Nonnull World world) {
+        for (SlimefunItem item : Slimefun.getRegistry().getAllSlimefunItems()) {
+            if (item instanceof AContainer) {
+                AContainer machine = (AContainer) item;
+
+                for (Map.Entry<BlockPosition, CraftingOperation> entry : machine.processor.getOperations().entrySet()) {
+                    if (world.equals(entry.getKey().getWorld())) {
+                        machine.returnIngredients(entry.getKey(), entry.getValue());
+                    }
+                }
+            }
+        }
+    }
+
+    private void returnIngredients(@Nonnull BlockPosition position, @Nonnull CraftingOperation operation) {
+        Location l = position.toLocation();
+        BlockMenu inv = BlockStorage.getInventory(l);
+
+        if (inv == null || !processor.endOperation(position)) {
+            return;
+        }
+
+        for (ItemStack item : operation.getConsumedItems()) {
+            ItemStack rest = inv.pushItem(item.clone(), getInputSlots());
+
+            // Cargo may have refilled the slots in the meantime
+            if (rest != null) {
+                rest = inv.pushItem(rest, getOutputSlots());
+            }
+
+            if (rest != null) {
+                l.getWorld().dropItemNaturally(l, rest);
+            }
+        }
     }
 
     @ParametersAreNonnullByDefault
@@ -377,24 +429,67 @@ public abstract class AContainer extends SlimefunItem implements InventoryBlock,
                 } else {
                     inv.replaceExistingItem(22, CustomItemStack.create(XMaterial.BLACK_STAINED_GLASS_PANE.parseMaterial(), " "));
 
-                    for (ItemStack output : currentOperation.getResults()) {
-                        inv.pushItem(output.clone(), getOutputSlots());
+                    // Whoever ends it hands out the items: the machine may be breaking right now
+                    if (processor.endOperation(b)) {
+                        for (ItemStack output : currentOperation.getResults()) {
+                            inv.pushItem(output.clone(), getOutputSlots());
+                        }
                     }
-
-                    processor.endOperation(b);
                 }
             }
         } else {
+            Map<Integer, ItemStack> before = copyInputSlots(inv);
             MachineRecipe next = findNextRecipe(inv);
 
             if (next != null) {
                 currentOperation = new CraftingOperation(next);
+                currentOperation.setConsumedItems(findConsumedItems(before, inv));
                 processor.startOperation(b, currentOperation);
 
                 // Fixes #3534 - Update indicator immediately
                 processor.updateProgressBar(inv, 22, currentOperation);
             }
         }
+    }
+
+    private Map<Integer, ItemStack> copyInputSlots(BlockMenu inv) {
+        Map<Integer, ItemStack> copies = new HashMap<>();
+
+        for (int slot : getInputSlots()) {
+            ItemStack item = inv.getItemInSlot(slot);
+
+            if (item != null && !MaterialCompat.isAir(item.getType())) {
+                copies.put(slot, item.clone());
+            }
+        }
+
+        return copies;
+    }
+
+    /**
+     * @implNote Compares the slots instead of trusting the recipe, as {@link #findNextRecipe(BlockMenu)} is free to take
+     *           something else or nothing at all, and giving that back would create items. A slot that now holds another
+     *           item, such as an emptied bucket, counts as not consumed for the same reason.
+     */
+    private static List<ItemStack> findConsumedItems(Map<Integer, ItemStack> before, BlockMenu inv) {
+        List<ItemStack> consumed = new ArrayList<>();
+
+        for (Map.Entry<Integer, ItemStack> entry : before.entrySet()) {
+            ItemStack item = entry.getValue();
+            ItemStack left = inv.getItemInSlot(entry.getKey());
+            int amount = item.getAmount();
+
+            if (left != null && !MaterialCompat.isAir(left.getType()) && left.getAmount() > 0) {
+                amount = left.isSimilar(item) ? amount - left.getAmount() : 0;
+            }
+
+            if (amount > 0) {
+                item.setAmount(amount);
+                consumed.add(item);
+            }
+        }
+
+        return consumed;
     }
 
     /**

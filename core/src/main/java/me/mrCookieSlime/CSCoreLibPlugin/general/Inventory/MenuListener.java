@@ -201,10 +201,13 @@ public class MenuListener implements Listener {
         return false;
     }
 
-    /** Whether a drag touches a protected (handler-bearing) slot of the open menu's top inventory. */
+    /**
+     * Whether a drag touches a protected (handler-bearing) slot of the open menu's top inventory, or any slot of a
+     * menu that takes nothing in, where a click on an empty slot is refused as well.
+     */
     static boolean dragTouchesProtectedSlot(Iterable<Integer> rawSlots, int topSize, ChestMenu menu) {
         for (int rawSlot : rawSlots) {
-            if (rawSlot < topSize && menu.getMenuClickHandler(rawSlot) != null) {
+            if (rawSlot < topSize && (!menu.isEmptySlotsClickable() || menu.getMenuClickHandler(rawSlot) != null)) {
                 return true;
             }
         }

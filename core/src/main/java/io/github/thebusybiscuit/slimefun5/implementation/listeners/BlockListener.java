@@ -84,6 +84,13 @@ public class BlockListener implements Listener {
     public void onBlockPlaceExisting(BlockPlaceEvent e) {
         Block block = e.getBlock();
 
+        // An android just left, and its data with everything it carries is still here until the next tick
+        if (Slimefun.getTickerTask().isMovingSoon(block.getLocation())) {
+            Slimefun.getLocalization().sendMessage(e.getPlayer(), "messages.await-deletion");
+            e.setCancelled(true);
+            return;
+        }
+
         // Fixes #2636 - This will solve the "ghost blocks" issue
         if (MaterialCompat.isAir(e.getBlockReplacedState().getType()) && BlockStorage.hasBlockInfo(block) && !Slimefun.getTickerTask().isDeletedSoon(block.getLocation())) {
             SlimefunItem sfItem = BlockStorage.check(block);
@@ -126,6 +133,13 @@ public class BlockListener implements Listener {
                  */
                 if (Slimefun.getTickerTask().isDeletedSoon(block.getLocation())) {
                     Slimefun.getLocalization().sendMessage(player, "messages.await-deletion");
+                    e.setCancelled(true);
+                    return;
+                }
+
+                // The constructor of BlockStorage refuses some worlds, and nothing placed there would be remembered
+                if (BlockStorage.getStorage(block.getWorld()) == null) {
+                    Slimefun.getLocalization().sendMessage(player, "messages.world-not-supported", true);
                     e.setCancelled(true);
                     return;
                 }
@@ -227,7 +241,11 @@ public class BlockListener implements Listener {
             callToolHandler(e, item, fortune, drops);
         }
 
-        if (!e.isCancelled()) {
+        if (!e.isCancelled() && sfItem != null && e.getBlock().isEmpty() && Slimefun.getTickerTask().isDeletedSoon(e.getBlock().getLocation())) {
+            // The tool broke the block this one stood on, which already made it drop
+            e.setCancelled(true);
+            dropItems(e, drops);
+        } else if (!e.isCancelled()) {
             // Checks for Slimefun sensitive blocks above, using Slimefun Tags
             // TODO: merge this with the vanilla sensitive block check (when 1.18- is dropped)
             if (breakSensitiveBlockAbove(e.getPlayer(), e.getBlock(), item) && callBlockHandler(e, item, drops, sfItem)) {

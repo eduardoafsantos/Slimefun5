@@ -8,6 +8,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 import org.bukkit.Bukkit;
 import org.bukkit.block.Block;
 import org.bukkit.event.Event;
+import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.Server;
@@ -201,6 +202,11 @@ public class IntegrationsManager {
      * @return Whether this is a fake event
      */
     public boolean isEventFaked(@Nonnull Event event) {
+        // Shop plugins ask whether a player may build with an anonymous BlockBreakEvent that breaks nothing (Slimefun4 #4329)
+        if (event instanceof BlockBreakEvent && event.getClass().isAnonymousClass()) {
+            return true;
+        }
+
         // mcMMO fires "fake" events (marked by com.gmail.nossr50.events.fake.FakeEvent) for its
         // abilities; resolve that marker reflectively so we don't act on them.
         if (!isMcMMOInstalled) {

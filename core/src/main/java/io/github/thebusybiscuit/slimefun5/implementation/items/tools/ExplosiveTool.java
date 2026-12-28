@@ -62,6 +62,7 @@ public class ExplosiveTool extends SimpleSlimefunItem<ToolUseHandler> implements
     // floor - resolved reflectively so it is never referenced as a type. Null on older servers.
     private static Constructor<?> explodeEventConstructor1_21;
     private static Object explosionResultDestroy;
+    private static BlockExplodeEvent ownExplosion;
     static {
         if (Slimefun.getMinecraftVersion().isBefore(MinecraftVersion.MINECRAFT_1_21)) {
             try {
@@ -111,7 +112,14 @@ public class ExplosiveTool extends SimpleSlimefunItem<ToolUseHandler> implements
 
         if (callExplosionEvent.getValue()) {
             BlockExplodeEvent blockExplodeEvent = createNewBlockExplodeEvent(b, blocks, 0);
-            Bukkit.getServer().getPluginManager().callEvent(blockExplodeEvent);
+            BlockExplodeEvent outerExplosion = ownExplosion;
+            ownExplosion = blockExplodeEvent;
+
+            try {
+                Bukkit.getServer().getPluginManager().callEvent(blockExplodeEvent);
+            } finally {
+                ownExplosion = outerExplosion;
+            }
 
             if (!blockExplodeEvent.isCancelled()) {
                 for (Block block : blockExplodeEvent.blockList()) {
@@ -144,6 +152,14 @@ public class ExplosiveTool extends SimpleSlimefunItem<ToolUseHandler> implements
                 Slimefun.getLocalization().sendMessage(p, "messages.block-stays");
             }
         }
+    }
+
+    /**
+     * Whether this explosion only asks other plugins what a tool may break. The tool breaks those blocks by itself
+     * afterwards, so that a machine drops as if it was mined.
+     */
+    public static boolean isOwnExplosion(@Nonnull BlockExplodeEvent e) {
+        return e == ownExplosion;
     }
 
     @ParametersAreNonnullByDefault

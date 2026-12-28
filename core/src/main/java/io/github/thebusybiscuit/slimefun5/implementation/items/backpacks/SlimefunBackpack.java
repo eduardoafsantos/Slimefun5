@@ -18,6 +18,7 @@ import io.github.thebusybiscuit.slimefun5.core.handlers.ItemUseHandler;
 import io.github.thebusybiscuit.slimefun5.implementation.Slimefun;
 import io.github.thebusybiscuit.slimefun5.implementation.items.SimpleSlimefunItem;
 import io.github.thebusybiscuit.slimefun5.implementation.listeners.BackpackListener;
+import io.github.thebusybiscuit.slimefun5.utils.compatibility.BundleCompat;
 import io.github.thebusybiscuit.slimefun5.utils.tags.SlimefunTag;
 
 /**
@@ -68,7 +69,18 @@ public class SlimefunBackpack extends SimpleSlimefunItem<ItemUseHandler> impleme
             return false;
         }
 
-        return !(itemAsSlimefunItem instanceof SlimefunBackpack);
+        if (itemAsSlimefunItem instanceof SlimefunBackpack) {
+            return false;
+        }
+
+        // A bundle would carry them in otherwise
+        for (ItemStack content : BundleCompat.getContents(item)) {
+            if (!isItemAllowed(content, SlimefunItem.getByItem(content))) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     @Override

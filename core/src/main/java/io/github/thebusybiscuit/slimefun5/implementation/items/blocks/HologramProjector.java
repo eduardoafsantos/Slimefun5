@@ -100,6 +100,7 @@ public class HologramProjector extends SlimefunItem implements HologramOwner {
 
     private void openEditor(@Nonnull Player p, @Nonnull Block projector) {
         ChestMenu menu = new ChestMenu(Slimefun.getLocalization().getMessage(p, "machines.HOLOGRAM_PROJECTOR.inventory-title"));
+        menu.setEmptySlotsClickable(false);
 
         menu.addItem(0, CustomItemStack.create(Material.NAME_TAG, Slimefun.getLocalization().getMessage(p, "machines.HOLOGRAM_PROJECTOR.edit-text"), "", "&f" + ChatColors.color(BlockStorage.getLocationInfo(projector.getLocation(), "text"))));
         menu.addMenuClickHandler(0, (pl, slot, item, action) -> {

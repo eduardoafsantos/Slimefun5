@@ -1,6 +1,7 @@
 package io.github.thebusybiscuit.slimefun5.implementation.handlers;
 
 import io.github.thebusybiscuit.slimefun5.utils.compatibility.MaterialCompat;
+import io.github.thebusybiscuit.slimefun5.utils.compatibility.ReflectionCompat;
 
 import java.util.List;
 
@@ -70,10 +71,17 @@ public class VanillaInventoryDropHandler<T extends BlockState & InventoryHolder>
         if (blockStateClass.isInstance(state)) {
             T inventoryHolder = blockStateClass.cast(state);
 
-            for (ItemStack stack : getInventory(inventoryHolder)) {
+            Inventory inventory = getInventory(inventoryHolder);
+
+            for (ItemStack stack : inventory) {
                 if (stack != null && !MaterialCompat.isAir(stack.getType())) {
-                    drops.add(stack);
+                    drops.add(stack.clone());
                 }
+            }
+
+            // Some plugins only pretend to break the block, which must not leave the same items in there
+            if (!Boolean.FALSE.equals(ReflectionCompat.invoke(e, "isDropItems"))) {
+                inventory.clear();
             }
         }
     }

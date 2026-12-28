@@ -6,6 +6,7 @@ import java.util.Map;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
+import javax.annotation.ParametersAreNonnullByDefault;
 
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -18,6 +19,7 @@ import org.bukkit.inventory.FurnaceInventory;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
 
 import io.github.bakedlibs.dough.inventory.InvUtils;
 import io.github.thebusybiscuit.slimefun5.core.debug.Debug;
@@ -292,7 +294,7 @@ final class CargoUtils {
                 continue;
             }
 
-            if (SlimefunUtils.isItemSimilar(itemInSlot, wrapper, true, false)) {
+            if (canMerge(itemInSlot, stack, wrapper)) {
                 if (currentAmount < maxStackSize) {
                     int amount = currentAmount + stack.getAmount();
 
@@ -348,7 +350,7 @@ final class CargoUtils {
                     continue;
                 }
 
-                if (SlimefunUtils.isItemSimilar(itemInSlot, wrapper, true, false)) {
+                if (canMerge(itemInSlot, stack, wrapper)) {
                     if (currentAmount < maxStackSize) {
                         int amount = currentAmount + stack.getAmount();
 
@@ -370,8 +372,46 @@ final class CargoUtils {
         return stack;
     }
 
+    /**
+     * Whether adding to the amount of the stack in the slot loses nothing about the stack that is added.
+     *
+     * @implNote {@link SlimefunUtils#isItemSimilar} is what filters and recipes go by, and says nothing about the pages
+     *           of a book, the owner of a head or the mob of a spawner: merging by it alone turns one into another. Names
+     *           and lore stay its business, as the same text can be written down in more than one way.
+     */
+    @ParametersAreNonnullByDefault
+    private static boolean canMerge(ItemStack itemInSlot, ItemStack stack, ItemStackWrapper wrapper) {
+        if (!SlimefunUtils.isItemSimilar(itemInSlot, wrapper, true, false)) {
+            return false;
+        }
+
+        return itemInSlot.isSimilar(stack) || withoutText(itemInSlot).isSimilar(withoutText(stack));
+    }
+
+    @Nonnull
+    private static ItemStack withoutText(@Nonnull ItemStack stack) {
+        ItemStack copy = stack.clone();
+        ItemMeta meta = copy.getItemMeta();
+
+        if (meta != null) {
+            meta.setDisplayName(null);
+            meta.setLore(null);
+            copy.setItemMeta(meta);
+        }
+
+        return copy;
+    }
+
+    /**
+     * @implNote A machine that was just broken keeps its menu until the next tick deletes it, along with whatever was
+     *           still inserted (see Slimefun4 #1819).
+     */
     @Nullable
     static DirtyChestMenu getChestMenu(@Nonnull Block block) {
+        if (Slimefun.getTickerTask().isDeletedSoon(block.getLocation())) {
+            return null;
+        }
+
         if (BlockStorage.hasInventory(block)) {
             return BlockStorage.getInventory(block);
         } else {

@@ -275,6 +275,21 @@ public class TickerTask implements Runnable {
     }
 
     /**
+     * This method checks if the block at the given {@link Location} has moved away while its data
+     * is still there and only follows on the next tick.
+     *
+     * @param l
+     *            The {@link Location} to check
+     *
+     * @return Whether the data at this {@link Location} will be moved elsewhere on the next tick
+     */
+    public boolean isMovingSoon(@Nonnull Location l) {
+        Validate.notNull(l, "Null is not a valid Location!");
+
+        return movingQueue.containsKey(l);
+    }
+
+    /**
      * This method checks if a given {@link Location} will be deleted on the next tick.
      * 
      * @param l

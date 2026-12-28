@@ -20,6 +20,8 @@ import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockExplodeEvent;
+import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.junit.jupiter.api.AfterEach;
@@ -28,10 +30,14 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockbukkit.mockbukkit.MockBukkit;
 import org.mockbukkit.mockbukkit.ServerMock;
+import org.mockbukkit.mockbukkit.block.BlockMock;
 import org.mockbukkit.mockbukkit.world.WorldMock;
 import org.mockito.Mockito;
 
 import io.github.bakedlibs.dough.protection.ProtectionManager;
+import io.papermc.lib.PaperLib;
+import io.papermc.lib.environments.Environment;
+import io.papermc.lib.features.blockstatesnapshot.BlockStateSnapshotResult;
 import io.github.thebusybiscuit.slimefun5.api.events.AndroidMineEvent;
 import io.github.thebusybiscuit.slimefun5.api.items.ItemGroup;
 import io.github.thebusybiscuit.slimefun5.api.items.SlimefunItem;
@@ -41,8 +47,10 @@ import io.github.thebusybiscuit.slimefun5.core.handlers.BlockBreakHandler;
 import io.github.thebusybiscuit.slimefun5.core.handlers.ToolUseHandler;
 import io.github.thebusybiscuit.slimefun5.core.services.LocalizationService;
 import io.github.thebusybiscuit.slimefun5.implementation.Slimefun;
+import io.github.thebusybiscuit.slimefun5.implementation.handlers.VanillaInventoryDropHandler;
 import io.github.thebusybiscuit.slimefun5.implementation.items.androids.AndroidInstance;
 import io.github.thebusybiscuit.slimefun5.implementation.items.tools.ExplosiveTool;
+import io.github.thebusybiscuit.slimefun5.implementation.items.tools.PickaxeOfVeinMining;
 import io.github.thebusybiscuit.slimefun5.integrations.IntegrationsManager;
 import io.github.thebusybiscuit.slimefun5.libraries.keys.NamespacedKey;
 
@@ -256,6 +264,127 @@ class BlockBreakFaultTest {
 
         Assertions.assertEquals(Material.AIR, plate.getType());
         Assertions.assertEquals(1, onTheGround(Material.STONE_PRESSURE_PLATE));
+    }
+
+    /** Slimefun4 #4037 */
+    @Test
+    void anExplosiveToolDropsThePlateItWasUsedOnOnce() {
+        Block support = world.getBlockAt(8, 63, 8);
+        support.setType(Material.STONE);
+        Block plate = support.getRelative(BlockFace.UP);
+        new SlimefunItem(itemGroup, new SlimefunItemStack("BREAK_PLATE", Material.STONE_PRESSURE_PLATE), RecipeType.NULL, new ItemStack[9]).register(Slimefun.instance());
+        plate.setType(Material.STONE_PRESSURE_PLATE);
+        BlockStorage.addBlockInfo(plate, "id", "BREAK_PLATE", true);
+
+        breakBlock(plate, holding(explosivePickaxe()));
+
+        Assertions.assertEquals(Material.AIR, plate.getType());
+        Assertions.assertEquals(1, onTheGround(Material.STONE_PRESSURE_PLATE));
+    }
+
+    /** Slimefun4 #3601 */
+    @Test
+    void anExplosiveToolThatAsksOtherPluginsStillDropsMachines() {
+        Block working = placeWorkingMachine(world.getBlockAt(8, 64, 8));
+        Block stone = working.getRelative(BlockFace.EAST);
+        stone.setType(Material.STONE);
+        Slimefun.getItemCfg().setValue("FAULT_EXPLOSIVE.call-explosion-event", true);
+
+        breakBlock(stone, holding(explosivePickaxe()));
+
+        Assertions.assertEquals(Material.AIR, working.getType());
+        Assertions.assertEquals(1, onTheGround(Material.BEACON));
+    }
+
+    /** Slimefun4 #4329 */
+    @Test
+    void anEventThatOnlyAsksForPermissionTakesNothing() {
+        onBreak = null;
+
+        server.getPluginManager().callEvent(new BlockBreakEvent(machine, server.addPlayer()) {});
+
+        assertUntouched();
+    }
+
+    /** Slimefun4 #4329 */
+    @Test
+    void aVanillaContainerDoesNotKeepWhatItDropped() {
+        machine.setType(Material.CHEST);
+        Inventory chest = ((Chest) machine.getState()).getBlockInventory();
+        chest.setItem(5, new ItemStack(Material.GOLD_INGOT, 9));
+        List<ItemStack> drops = new ArrayList<>();
+
+        Environment environment = Mockito.mock(Environment.class);
+        Mockito.when(environment.isPaper()).thenReturn(true);
+        Mockito.when(environment.getBlockState(machine, false)).thenReturn(new BlockStateSnapshotResult(false, machine.getState()));
+        Environment before = PaperLib.getEnvironment();
+        PaperLib.setCustomEnvironment(environment);
+
+        try {
+            new VanillaInventoryDropHandler<>(Chest.class).onPlayerBreak(new BlockBreakEvent(machine, server.addPlayer()), new ItemStack(Material.AIR), drops);
+        } finally {
+            PaperLib.setCustomEnvironment(before);
+        }
+
+        Assertions.assertEquals(Collections.singletonList(new ItemStack(Material.GOLD_INGOT, 9)), drops);
+        Assertions.assertTrue(((Chest) machine.getState()).getBlockInventory().isEmpty());
+    }
+
+    /** Slimefun4 #4304 */
+    @Test
+    void aVeinGivesWhatEachOfItsOresGives() {
+        allowBreakingEverywhere();
+        PickaxeOfVeinMining pickaxe = new PickaxeOfVeinMining(itemGroup, new SlimefunItemStack("FAULT_VEIN", Material.DIAMOND_PICKAXE), RecipeType.NULL, new ItemStack[9]);
+        pickaxe.register(Slimefun.instance());
+        Block lapis = world.getBlockAt(8, 64, 8);
+        lapis.setType(Material.LAPIS_ORE);
+        BlockMock diamond = world.getBlockAt(9, 64, 8);
+        diamond.setType(Material.DIAMOND_ORE);
+        diamond.setDrops(Collections.singletonList(new ItemStack(Material.DIAMOND, 2)));
+        BlockBreakEvent event = new BlockBreakEvent(lapis, holding(pickaxe));
+
+        pickaxe.callItemHandler(ToolUseHandler.class, handler -> handler.onToolUse(event, pickaxe.getItem().clone(), 32, new ArrayList<>()));
+
+        Assertions.assertEquals(Material.AIR, diamond.getType());
+        Assertions.assertEquals(2, onTheGround(Material.DIAMOND), "the roll of the lapis ore must not count for the diamonds");
+    }
+
+    /** Slimefun4 #2443 */
+    @Test
+    void nothingCanBePlacedWhereAnAndroidJustLeft() {
+        machine.setType(Material.AIR);
+        BlockStorage.moveBlockInfo(machine.getLocation(), machine.getRelative(BlockFace.EAST).getLocation());
+
+        Assertions.assertTrue(place(machine, Material.STONE).isCancelled());
+        Assertions.assertEquals(0, onTheGround(Material.FURNACE));
+
+        Slimefun.getTickerTask().run();
+        Assertions.assertEquals(ID, BlockStorage.checkID(machine.getRelative(BlockFace.EAST)));
+        Assertions.assertFalse(place(machine, Material.STONE).isCancelled());
+    }
+
+    /** Slimefun4 #3874 */
+    @Test
+    void nothingOfSlimefunCanBePlacedInAWorldItCannotRemember() {
+        WorldMock dotted = new WorldMock();
+        dotted.setName("world.1");
+        server.addWorld(dotted);
+        ItemStack item = SlimefunItem.getById(ID).getItem().clone();
+        Block block = dotted.getBlockAt(0, 64, 0);
+
+        Assertions.assertTrue(place(block, item).isCancelled());
+        Assertions.assertFalse(place(block, new ItemStack(Material.STONE)).isCancelled());
+        Assertions.assertFalse(place(world.getBlockAt(8, 64, 8), item).isCancelled());
+    }
+
+    private BlockPlaceEvent place(Block block, Material type) {
+        return place(block, new ItemStack(type));
+    }
+
+    private BlockPlaceEvent place(Block block, ItemStack item) {
+        BlockPlaceEvent event = new BlockPlaceEvent(block, block.getState(), block.getRelative(BlockFace.DOWN), item, server.addPlayer(), true, EquipmentSlot.HAND);
+        server.getPluginManager().callEvent(event);
+        return event;
     }
 
     @Test

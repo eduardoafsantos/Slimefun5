@@ -29,6 +29,7 @@ import io.github.thebusybiscuit.slimefun5.api.items.SlimefunItem;
 import io.github.thebusybiscuit.slimefun5.core.attributes.WitherProof;
 import io.github.thebusybiscuit.slimefun5.core.handlers.BlockBreakAttempt;
 import io.github.thebusybiscuit.slimefun5.implementation.Slimefun;
+import io.github.thebusybiscuit.slimefun5.implementation.items.tools.ExplosiveTool;
 
 import me.mrCookieSlime.Slimefun.api.BlockStorage;
 
@@ -58,7 +59,9 @@ public class ExplosionsListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onBlockExplode(BlockExplodeEvent e) {
-        removeResistantBlocks(e.blockList().iterator(), destroysBlocks(e));
+        if (!ExplosiveTool.isOwnExplosion(e)) {
+            removeResistantBlocks(e.blockList().iterator(), destroysBlocks(e));
+        }
     }
 
     /**

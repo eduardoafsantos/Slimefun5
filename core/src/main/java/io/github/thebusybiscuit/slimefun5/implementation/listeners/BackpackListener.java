@@ -24,6 +24,8 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.event.player.PlayerDropItemEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 
 import io.github.thebusybiscuit.slimefun5.api.items.SlimefunItem;
@@ -52,6 +54,7 @@ import io.github.thebusybiscuit.slimefun5.implementation.items.backpacks.Slimefu
 public class BackpackListener implements Listener {
 
     private final Map<UUID, ItemStack> backpacks = new HashMap<>();
+    private final Map<UUID, PlayerBackpack> openedBackpacks = new HashMap<>();
 
     public void register(@Nonnull Slimefun plugin) {
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
@@ -61,13 +64,36 @@ public class BackpackListener implements Listener {
     public void onClose(InventoryCloseEvent e) {
         Player p = (Player) e.getPlayer();
 
-        if (markBackpackDirty(p)) {
+        if (!isStillOpen(p, e.getInventory()) && markBackpackDirty(p)) {
             SoundEffect.BACKPACK_CLOSE_SOUND.playFor(p);
         }
     }
 
+    @EventHandler
+    public void onQuit(PlayerQuitEvent e) {
+        markBackpackDirty(e.getPlayer());
+    }
+
+    /**
+     * Whether the backpack of the player stays open, or is about to open, although an inventory was closed.
+     *
+     * @implNote A backpack opens one tick after it was asked to, which closes whatever was open until then. Forgetting
+     *           the backpack for that would leave it open without any of its restrictions (see Slimefun4 #4131, #4250).
+     */
+    @ParametersAreNonnullByDefault
+    private boolean isStillOpen(Player p, Inventory closed) {
+        PlayerBackpack backpack = openedBackpacks.get(p.getUniqueId());
+
+        if (backpack == null) {
+            return false;
+        }
+
+        return backpack.isOpening() || (!backpack.getInventory().equals(closed) && backpack.getInventory().getViewers().contains(p));
+    }
+
     private boolean markBackpackDirty(@Nonnull Player p) {
         ItemStack backpack = backpacks.remove(p.getUniqueId());
+        openedBackpacks.remove(p.getUniqueId());
 
         if (backpack != null) {
             PlayerProfile.getBackpack(backpack, PlayerBackpack::markDirty);
@@ -174,6 +200,7 @@ public class BackpackListener implements Listener {
                 if (backpack != null) {
                     SoundEffect.BACKPACK_OPEN_SOUND.playAt(p.getLocation(), SoundCategory.PLAYERS);
                     backpacks.put(p.getUniqueId(), item);
+                    openedBackpacks.put(p.getUniqueId(), backpack);
                     backpack.open(p);
                 }
             });

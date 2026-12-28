@@ -853,6 +853,7 @@ messages:
   researching-is-disabled: '&cResearching has been disabled on this server. Everything is unlocked by default!'
   await-deletion: '&cYou cannot place a Slimefun block so soon after breaking one. Try again shortly.'
   world-not-loaded: '&cThe Slimefun data of this world is not loaded yet, so nothing can be changed here. Please try again shortly.'
+  world-not-supported: '&cSlimefun does not work in this world, so nothing of it can be placed here. The name of the world must not contain a dot. Please tell an admin.'
   block-stays: '&cThis block cannot be broken because of an error in its addon. Nothing was lost. Please tell an admin.'
 
   multi-tool:

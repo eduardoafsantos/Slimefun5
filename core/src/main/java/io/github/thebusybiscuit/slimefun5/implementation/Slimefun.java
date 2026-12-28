@@ -142,6 +142,7 @@ import io.github.thebusybiscuit.slimefun5.implementation.listeners.crafting.Smit
 import io.github.thebusybiscuit.slimefun5.implementation.listeners.entity.BeeListener;
 import io.github.thebusybiscuit.slimefun5.implementation.listeners.entity.EntityInteractionListener;
 import io.github.thebusybiscuit.slimefun5.implementation.listeners.entity.FireworksListener;
+import io.github.thebusybiscuit.slimefun5.implementation.listeners.entity.GolemBuildListener;
 import io.github.thebusybiscuit.slimefun5.implementation.listeners.entity.IronGolemListener;
 import io.github.thebusybiscuit.slimefun5.implementation.listeners.entity.MobDropListener;
 import io.github.thebusybiscuit.slimefun5.implementation.listeners.entity.PiglinListener;
@@ -889,6 +890,7 @@ public class Slimefun extends JavaPlugin implements SlimefunAddon {
         register(() -> new FireworksListener(this));
         register(() -> new WitherListener(this));
         register(() -> new IronGolemListener(this));
+        register(() -> new GolemBuildListener(this));
         register(() -> new EntityInteractionListener(this));
         register(() -> new MobDropListener(this));
         register(() -> new VillagerTradingListener(this));

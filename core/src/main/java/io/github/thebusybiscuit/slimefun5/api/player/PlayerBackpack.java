@@ -318,6 +318,11 @@ public class PlayerBackpack {
         });
     }
 
+    /** Whether this backpack was asked to open and did not do so yet. */
+    public boolean isOpening() {
+        return openings.get() > 0;
+    }
+
     /** Whether someone looks into this backpack or is about to, so its contents may change at any time. */
     public boolean isInUse() {
         return openings.get() > 0 || !inventory.getViewers().isEmpty();

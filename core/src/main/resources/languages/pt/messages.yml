@@ -1060,6 +1060,7 @@ messages:
       - '&eClique direito &7para remover esta receita'
   await-deletion: '&cNão podes colocar um bloco do Slimefun logo após teres quebrado um. Tenta novamente.'
   world-not-loaded: '&cOs dados do Slimefun deste mundo ainda não foram carregados, por isso nada pode ser alterado aqui. Tenta novamente em breve.'
+  world-not-supported: '&cO Slimefun não funciona neste mundo, por isso nada dele pode ser colocado aqui. O nome do mundo não pode conter um ponto. Avisa um administrador.'
   block-stays: '&cEste bloco não pode ser partido devido a um erro no seu addon. Nada se perdeu. Avisa um administrador.'
   bee-suit-slow-fall: '&eAs tuas Asas de Abelha vão ajudar-te a chegar ao chão em segurança e devagar'
   cannot-place: '&cNão podes colocar esse bloco aí!'

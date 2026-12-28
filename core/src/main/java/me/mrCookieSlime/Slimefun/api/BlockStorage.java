@@ -43,6 +43,7 @@ import io.github.thebusybiscuit.slimefun5.implementation.Slimefun;
 import io.github.thebusybiscuit.slimefun5.storage.PendingBlocks;
 import io.github.thebusybiscuit.slimefun5.storage.backend.BlockStorageBackend;
 
+import me.mrCookieSlime.Slimefun.Objects.SlimefunItem.abstractItems.AContainer;
 import me.mrCookieSlime.CSCoreLibPlugin.Configuration.Config;
 import me.mrCookieSlime.Slimefun.api.inventory.BlockMenu;
 import me.mrCookieSlime.Slimefun.api.inventory.BlockMenuPreset;
@@ -267,6 +268,12 @@ public class BlockStorage {
     }
 
     public void saveAndRemove() {
+        try {
+            AContainer.returnIngredients(world);
+        } catch (Exception | LinkageError x) {
+            Slimefun.logger().log(Level.SEVERE, x, () -> "Could not return what the machines in '" + world.getName() + "' were working on, saving anyway");
+        }
+
         save();
         saveChunks();
         isMarkedForRemoval.set(true);

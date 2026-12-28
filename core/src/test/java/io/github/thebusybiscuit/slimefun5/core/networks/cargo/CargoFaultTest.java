@@ -1,22 +1,27 @@
 package io.github.thebusybiscuit.slimefun5.core.networks.cargo;
 
+import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
+import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.SkullMeta;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockbukkit.mockbukkit.MockBukkit;
+import org.mockbukkit.mockbukkit.entity.OfflinePlayerMock;
 import org.mockbukkit.mockbukkit.world.WorldMock;
 
 import io.github.thebusybiscuit.slimefun5.api.items.ItemGroup;
@@ -106,6 +111,63 @@ class CargoFaultTest {
         route(1);
 
         assertAmounts(0, 7, 0);
+    }
+
+    /** Slimefun4 #1819 */
+    @Test
+    void aTargetThatWasJustBrokenReceivesNothing() {
+        BlockStorage.clearBlockInfo(target);
+        target.setType(Material.AIR);
+
+        route(1);
+
+        assertAmounts(7, 0, 0);
+    }
+
+    /** Slimefun4 #4020 */
+    @Test
+    void itemsThatOnlyLookAlikeAreNotMerged() {
+        ItemStack first = head("Alice");
+        ItemStack second = head("Bob");
+        BlockStorage.getInventory(source).replaceExistingItem(SLOT, second.clone(), false);
+        BlockStorage.getInventory(target).replaceExistingItem(SLOT, first.clone(), false);
+
+        route(1);
+
+        Assertions.assertEquals(first, BlockStorage.getInventory(target).getItemInSlot(SLOT));
+        Assertions.assertEquals(second, BlockStorage.getInventory(source).getItemInSlot(SLOT));
+    }
+
+    /** Slimefun4 #4318 */
+    @Test
+    void slimefunItemsThatDifferInTheirDataAreNotMerged() {
+        ItemStack plain = SlimefunItems.CARGO_MANAGER.item();
+        ItemStack enchanted = plain.clone();
+        enchanted.addUnsafeEnchantment(Enchantment.UNBREAKING, 3);
+        BlockStorage.getInventory(source).replaceExistingItem(SLOT, enchanted, false);
+        BlockStorage.getInventory(target).replaceExistingItem(SLOT, plain, false);
+
+        route(1);
+
+        assertAmounts(1, 1, 0);
+    }
+
+    @Test
+    void equalItemsAreStillMerged() {
+        BlockStorage.getInventory(source).replaceExistingItem(SLOT, head("Alice"), false);
+        BlockStorage.getInventory(target).replaceExistingItem(SLOT, head("Alice"), false);
+
+        route(1);
+
+        assertAmounts(0, 2, 0);
+    }
+
+    private static ItemStack head(String owner) {
+        ItemStack head = new ItemStack(Material.PLAYER_HEAD);
+        SkullMeta meta = (SkullMeta) head.getItemMeta();
+        meta.setOwningPlayer(new OfflinePlayerMock(UUID.nameUUIDFromBytes(owner.getBytes(StandardCharsets.UTF_8)), owner));
+        head.setItemMeta(meta);
+        return head;
     }
 
     private void assertAmounts(int inSource, int inTarget, int onTheGround) {

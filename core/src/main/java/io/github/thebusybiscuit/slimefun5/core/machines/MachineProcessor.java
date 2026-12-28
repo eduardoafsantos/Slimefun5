@@ -1,5 +1,6 @@
 package io.github.thebusybiscuit.slimefun5.core.machines;
 
+import java.util.Collections;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -175,6 +176,15 @@ public class MachineProcessor<T extends MachineOperation> {
         Validate.notNull(pos, "The BlockPosition must not be null");
 
         return machines.get(pos);
+    }
+
+    /**
+     * This returns every {@link MachineOperation} that is currently running.
+     *
+     * @return A read-only view, which may be iterated while operations start and end
+     */
+    public @Nonnull Map<BlockPosition, T> getOperations() {
+        return Collections.unmodifiableMap(machines);
     }
 
     /**
