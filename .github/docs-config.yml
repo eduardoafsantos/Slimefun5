@@ -7,6 +7,10 @@ requirements:
   - Java {{ java }}
   - Paper {{ paper }}
 
+# The build badge: this fork has no page on the Slimefun5 builds site, so it shows the CI workflow instead
+builds_host: "github.com"
+builds_branch: "actions/workflows/ci.yaml"
+
 bstats: 31272
 bstats_name: Slimefun 5
 
