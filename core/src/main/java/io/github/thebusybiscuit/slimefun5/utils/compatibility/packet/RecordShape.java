@@ -65,6 +65,11 @@ final class RecordShape {
         return values;
     }
 
+    /** The declared type of the component at {@code index}. */
+    Class<?> typeOf(int index) {
+        return accessors[index].getReturnType();
+    }
+
     Object construct(Object[] components) throws ReflectiveOperationException {
         return canonical.newInstance(components);
     }

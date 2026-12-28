@@ -6,6 +6,7 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -51,7 +52,7 @@ public final class PacketItemDescriptor {
      * Packets in which a client sends back stacks it was shown.
      *
      * @implNote From 1.21.5 the click packet carries {@code HashedStack}s instead of stacks, so it still
-     *           resolves there but has nothing to rewrite.
+     *           resolves there but has nothing to rewrite; {@link ShownStackHashes} handles it instead.
      */
     private static final String[][] INBOUND_FAMILIES = {
         {
@@ -334,7 +335,7 @@ public final class PacketItemDescriptor {
             Object[] components = shape.components(packet);
             boolean changed = false;
             for (int i = 0; i < components.length; i++) {
-                Object rewritten = rewriteComponent(components[i], itemRewriter);
+                Object rewritten = rewriteComponent(components[i], shape.typeOf(i), itemRewriter);
                 if (rewritten != components[i]) {
                     components[i] = rewritten;
                     changed = true;
@@ -346,7 +347,7 @@ public final class PacketItemDescriptor {
         }
     }
 
-    private Object rewriteComponent(Object value, UnaryOperator<Object> itemRewriter) {
+    private Object rewriteComponent(Object value, Class<?> declaredType, UnaryOperator<Object> itemRewriter) throws ReflectiveOperationException {
         if (nmsItemClass.isInstance(value)) {
             return rewriteItem(value, itemRewriter);
         }
@@ -365,7 +366,43 @@ public final class PacketItemDescriptor {
             }
             return copy != null ? copy : value;
         }
+        if (value instanceof Map) {
+            return rewriteMap((Map<?, ?>) value, declaredType, itemRewriter);
+        }
         return value;
+    }
+
+    private Object rewriteMap(Map<?, ?> map, Class<?> declaredType, UnaryOperator<Object> itemRewriter) throws ReflectiveOperationException {
+        Map<Object, Object> rewrittenEntries = new HashMap<>();
+        for (Map.Entry<?, ?> entry : map.entrySet()) {
+            Object element = entry.getValue();
+            Object rewritten = nmsItemClass.isInstance(element) ? rewriteItem(element, itemRewriter) : element;
+            if (rewritten != element) {
+                rewrittenEntries.put(entry.getKey(), rewritten);
+            }
+        }
+        if (rewrittenEntries.isEmpty()) {
+            return map;
+        }
+        Map<Object, Object> copy = copyOf(map, declaredType);
+        copy.putAll(rewrittenEntries);
+        return copy;
+    }
+
+    /**
+     * A writable copy of {@code map} that a component declared as {@code declaredType} accepts.
+     *
+     * @implNote The click packet declares fastutil's {@code Int2ObjectMap} and wraps it unmodifiable, so the copy is
+     *           that interface's hash map, which sits beside it in the same package.
+     */
+    @SuppressWarnings("unchecked")
+    private static Map<Object, Object> copyOf(Map<?, ?> map, Class<?> declaredType) throws ReflectiveOperationException {
+        if (declaredType.isAssignableFrom(HashMap.class)) {
+            return new HashMap<>(map);
+        }
+        String hashMapName = declaredType.getName().replaceFirst("Map$", "OpenHashMap");
+        Class<?> hashMap = Class.forName(hashMapName, true, declaredType.getClassLoader());
+        return (Map<Object, Object>) hashMap.getConstructor(Map.class).newInstance(map);
     }
 
     private static Object rewriteItem(Object item, UnaryOperator<Object> itemRewriter) {
@@ -458,7 +495,7 @@ public final class PacketItemDescriptor {
     }
 
     @Nullable
-    private static Class<?> resolveNmsItemClass() {
+    static Class<?> resolveNmsItemClass() {
         Class<?> c = tryClass("net.minecraft.world.item.ItemStack");
         if (c != null) {
             return c;

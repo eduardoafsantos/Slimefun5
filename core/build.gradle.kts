@@ -250,6 +250,7 @@ tasks {
         include("**/CoverageTest*")
         include("**/PacketReflectTest*")
         include("**/PacketRecordRebuildTest*")
+        include("**/ShownStackHashesTest*")
         include("**/ShownOriginalTest*")
         include("**/PacketTextureSurvivalTest*")
         include("**/PendingWindowTitlesTest*")
