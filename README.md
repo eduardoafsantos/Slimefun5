@@ -1,6 +1,6 @@
 # Slimefun5
 
-[![Build Status](https://Slimefun5.github.io/builds/eduardoafsantos/Slimefun5/stable/badge.svg)](https://Slimefun5.github.io/builds/eduardoafsantos/Slimefun5/stable)
+[![Build Status](https://github.com/eduardoafsantos/Slimefun5/actions/workflows/ci.yaml/badge.svg)](https://github.com/eduardoafsantos/Slimefun5/actions/workflows/ci.yaml)
 ![GitHub Downloads (all assets, all releases)](https://img.shields.io/github/downloads/eduardoafsantos/Slimefun5/total)
 [![GitHub Followers](https://img.shields.io/github/followers/eduardoafsantos?style=social)](https://github.com/eduardoafsantos)
 [![GitHub Stars](https://img.shields.io/github/stars/eduardoafsantos/Slimefun5?style=social)](https://github.com/eduardoafsantos/Slimefun5)
